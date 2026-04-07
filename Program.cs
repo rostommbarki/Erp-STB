@@ -1,7 +1,7 @@
-using ERP_Platform_API.Data;
-using ERP_Platform_API.Services;
+using ERP_Platform_API.API.Validators;
+using ERP_Platform_API.Infrastructure.Data;
+using ERP_Platform_API.Infrastructure.Services;
 using ERP_Platform_API.Services.Interfaces;
-using ERP_Platform_API.Validators;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;

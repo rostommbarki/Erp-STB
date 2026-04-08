@@ -1,7 +1,10 @@
 ﻿using ERP_Platform_API.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace ERP_Platform_API.Application.Models
 {
+    [Index(nameof(Token), IsUnique = true)]
+    [Index (nameof(Id), IsUnique = true)]
     public class EmailVerification : BaseEntity
     {
         public int Id { get; set; }

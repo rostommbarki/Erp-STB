@@ -1,3 +1,4 @@
+using ERP_Platform_API.API.Middlewares;
 using ERP_Platform_API.API.Validators;
 using ERP_Platform_API.Application.Interfaces;
 using ERP_Platform_API.Infrastructure.Data;
@@ -43,6 +44,10 @@ options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 
 builder.Services.AddAuthorization();
 
+// Exception Handler
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 // Auto-validates DTOs before they hit the controller
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
@@ -65,6 +70,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 

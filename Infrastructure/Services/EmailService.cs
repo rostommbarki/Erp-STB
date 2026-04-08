@@ -61,7 +61,7 @@ namespace ERP_Platform_API.Infrastructure.Services
         public async Task SendVerificationEmailAsync(string toEmail, string firstName, string rawToken)
         {
             var encodedToken = Uri.EscapeDataString(rawToken);
-            var verifyUrl = $"http://localhost:5062/verify-email?token={encodedToken}&email={Uri.EscapeDataString(toEmail)}";
+            var verifyUrl = $"http://localhost:5062/api/auth/verify-email?token={encodedToken}&email={Uri.EscapeDataString(toEmail)}";
 
             var body = $"""
                 <html>
@@ -92,19 +92,19 @@ namespace ERP_Platform_API.Infrastructure.Services
 
             var body = $"""
                 <html>
-                <body style="font-family: Arial, sans-serif; color: #333;">
-                    <h2>Hi {firstName}, reset your password</h2>
-                    <p>We received a request to reset the password for your account.</p>
-                    <p>This link expires in <strong>15 minutes</strong>.</p>
-                    <a href="{resetUrl}"
-                       style="display:inline-block;padding:12px 24px;background:#DC2626;
-                              color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">
-                       Reset Password
-                    </a>
-                    <p style="margin-top:16px;font-size:13px;color:#888;">
-                        If you didn't request this, you can safely ignore this email.
-                    </p>
-                </body>
+                    <body style="font-family: Arial, sans-serif; color: #333;">
+                        <h2>Hi {firstName}, reset your password</h2>
+                        <p>We received a request to reset the password for your account.</p>
+                        <p>This link expires in <strong>15 minutes</strong>.</p>
+                        <a href="{resetUrl}"
+                           style="display:inline-block;padding:12px 24px;background:#DC2626;
+                                  color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">
+                           Reset Password
+                        </a>
+                        <p style="margin-top:16px;font-size:13px;color:#888;">
+                            If you didn't request this, you can safely ignore this email.
+                        </p>
+                    </body>
                 </html>
             """;
 

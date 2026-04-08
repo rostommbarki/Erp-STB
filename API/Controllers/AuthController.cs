@@ -46,11 +46,19 @@ namespace ERP_Platform_API.API.Controllers
         [HttpGet("profile")]
         public async Task<IActionResult> GetProfile()
         {
-            // Extract userId from the JWT claims — equivalent to req.user in Express
+            // Extract userId from the JWT claims
             var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             if (userIdClaim == null) return Unauthorized();
 
             var result = await _authService.GetProfileAsync(int.Parse(userIdClaim));
+            return Ok(result);
+        }
+
+        [HttpGet("verify-email")]
+        public async Task<IActionResult> VerifyEmail([FromQuery] string token, [FromQuery]string email)
+        { 
+            var result = await _authService.VerifyEmailAsync(token, email);
+
             return Ok(result);
         }
 

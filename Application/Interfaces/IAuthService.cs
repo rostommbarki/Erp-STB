@@ -9,6 +9,9 @@ namespace ERP_Platform_API.Services.Interfaces
         Task<AuthResponseDTO> RefreshTokenAsync(string refreshToken);
         Task LogoutAsync(string refreshToken);
         Task<UserDTO> GetProfileAsync(int userId);
+
+        Task<object> VerifyEmailAsync(string token, string email);
+
         //Task RequestPasswordResetAsync(string email);
         //Task ResetPasswordAsync(ResetPasswordRequestDTO dto);
     }

@@ -1,10 +1,12 @@
 ﻿using ERP_Platform_API.Application.DTOs.Auth;
+using ERP_Platform_API.Application.Interfaces;
 using ERP_Platform_API.Application.Models;
 using ERP_Platform_API.Infrastructure.Data;
-using ERP_Platform_API.Services.Interfaces;
 using ERP_Platform_API.Infrastructure.Helpers;
+using ERP_Platform_API.Services.Interfaces;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using ERP_Platform_API.Application.Interfaces;
 
 namespace ERP_Platform_API.Infrastructure.Services
 {
@@ -83,12 +85,8 @@ namespace ERP_Platform_API.Infrastructure.Services
                 .Include(u => u.Role)
                 .FirstAsync(u => u.Id == user.Id);
 
-            // Generate tokens
-            var accessToken = _jwtService.GenerateAccessToken(createdUser);
-            var refreshToken = await _authHelpers.CreateAndStoreRefreshTokenAsync(createdUser.Id);
-
             // Success Response
-            return AuthHelpers.BuildAuthResponse(createdUser, accessToken, refreshToken);
+            return AuthHelpers.BuildAuthResponse(createdUser, null, null, "Account created successfully ! A verification email is sent to your inbox.");
         }
 
         // LOGIN
@@ -186,6 +184,34 @@ namespace ERP_Platform_API.Infrastructure.Services
                 LastName = user.LastName,
                 Email = user.Email,
                 Role = user.Role.Name
+            };
+        }
+
+        // VERIFY EMAIL
+        public async Task<object> VerifyEmailAsync(string token, string email)
+        {
+            // Find by email only
+            var verificationToken = await _db.EmailVerifications
+                .Include(e => e.User)
+                .Where(e => e.Email == email && !e.IsUsed && e.ExpiresAt > DateTime.UtcNow)
+                .OrderByDescending(e => e.CreatedAt)
+                .FirstOrDefaultAsync()
+                    ?? throw new KeyNotFoundException("Verification token not found or has expired.");
+
+            // verify the raw token against the stored hash
+            if (!BCrypt.Net.BCrypt.Verify(token, verificationToken.Token))
+                throw new UnauthorizedAccessException("Invalid verification token.");
+
+            // Mark email as verified and token as used
+            verificationToken.User.EmailVerifiedAt = DateTime.UtcNow;
+            verificationToken.IsUsed = true;
+
+            await _db.SaveChangesAsync();
+
+            return new
+            {
+                success = true,
+                message = "Email verified successfully! You can now login to your account."
             };
         }
 

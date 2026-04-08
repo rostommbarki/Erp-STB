@@ -15,6 +15,6 @@ namespace ERP_Platform_API.Application.Models
 
         // Navigation Property
         public Role Role { get; set; } = null!;
-        public ICollection<EmailVerification> EmailVerifications { get; set; }
+        public ICollection<EmailVerification> EmailVerifications { get; set; } = null!;
     }
 }

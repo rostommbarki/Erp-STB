@@ -52,7 +52,7 @@ namespace ERP_Platform_API.Infrastructure.Helpers
         }
 
         // Function to Build Response Ojbect for Auth Methods
-        public static AuthResponseDTO BuildAuthResponse(User user, string accessToken, string refreshToken)
+        public static AuthResponseDTO BuildAuthResponse(User user, string accessToken, string refreshToken, string? message = null)
         {
             return new AuthResponseDTO
             {
@@ -65,7 +65,8 @@ namespace ERP_Platform_API.Infrastructure.Helpers
                     LastName = user.LastName,
                     Email = user.Email,
                     Role = user.Role.Name
-                }
+                },
+                Message = message
             };
         }
 

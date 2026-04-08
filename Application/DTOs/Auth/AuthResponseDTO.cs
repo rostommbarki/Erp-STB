@@ -5,6 +5,7 @@
         public string AccessToken { get; set; } = string.Empty;
         public string RefreshToken { get; set; } = string.Empty;
         public UserDTO User { get; set; } = null!;
+        public string? Message { get; set; }
     }
 
     public class UserDTO

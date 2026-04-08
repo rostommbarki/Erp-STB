@@ -22,7 +22,45 @@ namespace ERP_Platform_API.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("ERP_Platform_API.Models.Permission", b =>
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.EmailVerification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsUsed")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("EmailVerifications");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.Permission", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -48,7 +86,7 @@ namespace ERP_Platform_API.Migrations
                     b.ToTable("Permissions");
                 });
 
-            modelBuilder.Entity("ERP_Platform_API.Models.RefreshToken", b =>
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.RefreshToken", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -85,7 +123,7 @@ namespace ERP_Platform_API.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
-            modelBuilder.Entity("ERP_Platform_API.Models.Role", b =>
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.Role", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -155,7 +193,7 @@ namespace ERP_Platform_API.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ERP_Platform_API.Models.RolePermission", b =>
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.RolePermission", b =>
                 {
                     b.Property<int>("RoleId")
                         .HasColumnType("integer");
@@ -179,7 +217,7 @@ namespace ERP_Platform_API.Migrations
                     b.ToTable("RolePermissions");
                 });
 
-            modelBuilder.Entity("ERP_Platform_API.Models.User", b =>
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -228,9 +266,20 @@ namespace ERP_Platform_API.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("ERP_Platform_API.Models.RefreshToken", b =>
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.EmailVerification", b =>
                 {
-                    b.HasOne("ERP_Platform_API.Models.User", "User")
+                    b.HasOne("ERP_Platform_API.Application.Models.User", "User")
+                        .WithMany("EmailVerifications")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.RefreshToken", b =>
+                {
+                    b.HasOne("ERP_Platform_API.Application.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -239,15 +288,15 @@ namespace ERP_Platform_API.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("ERP_Platform_API.Models.RolePermission", b =>
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.RolePermission", b =>
                 {
-                    b.HasOne("ERP_Platform_API.Models.Permission", "Permission")
+                    b.HasOne("ERP_Platform_API.Application.Models.Permission", "Permission")
                         .WithMany("RolePermissions")
                         .HasForeignKey("PermissionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("ERP_Platform_API.Models.Role", "Role")
+                    b.HasOne("ERP_Platform_API.Application.Models.Role", "Role")
                         .WithMany("RolePermissions")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -258,9 +307,9 @@ namespace ERP_Platform_API.Migrations
                     b.Navigation("Role");
                 });
 
-            modelBuilder.Entity("ERP_Platform_API.Models.User", b =>
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.User", b =>
                 {
-                    b.HasOne("ERP_Platform_API.Models.Role", "Role")
+                    b.HasOne("ERP_Platform_API.Application.Models.Role", "Role")
                         .WithMany("Users")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -269,16 +318,21 @@ namespace ERP_Platform_API.Migrations
                     b.Navigation("Role");
                 });
 
-            modelBuilder.Entity("ERP_Platform_API.Models.Permission", b =>
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.Permission", b =>
                 {
                     b.Navigation("RolePermissions");
                 });
 
-            modelBuilder.Entity("ERP_Platform_API.Models.Role", b =>
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.Role", b =>
                 {
                     b.Navigation("RolePermissions");
 
                     b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Application.Models.User", b =>
+                {
+                    b.Navigation("EmailVerifications");
                 });
 #pragma warning restore 612, 618
         }

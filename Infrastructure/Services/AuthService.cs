@@ -2,108 +2,126 @@
 using ERP_Platform_API.Application.Models;
 using ERP_Platform_API.Infrastructure.Data;
 using ERP_Platform_API.Services.Interfaces;
+using ERP_Platform_API.Infrastructure.Helpers;
 using Microsoft.EntityFrameworkCore;
+using ERP_Platform_API.Application.Interfaces;
 
 namespace ERP_Platform_API.Infrastructure.Services
 {
-    public class AuthService : IAuthService
+    public class AuthService(AppDbContext db, IJwtService jwtService, IConfiguration config, IEmailService emailService, ILogger<AuthService> logger) : IAuthService
     {
-        private readonly AppDbContext _db;
-        private readonly IJwtService _jwtService;
-        private readonly IConfiguration _config;
+        private readonly AppDbContext _db = db;
+        private readonly IJwtService _jwtService = jwtService;
+        private readonly IEmailService _emailService = emailService;
+        private readonly ILogger<AuthService> _logger = logger;
+        private readonly AuthHelpers _authHelpers = new(db, jwtService, config);
 
-        public AuthService(AppDbContext db, IJwtService jwtService, IConfiguration config)
-        {
-            _db = db;
-            _jwtService = jwtService;
-            _config = config;
-        }
-
-        // ─────────────────────────────────────────────
         // REGISTER
-        // ─────────────────────────────────────────────
         public async Task<AuthResponseDTO> RegisterAsync(RegisterRequestDTO dto)
         {
-            // 1. Check if email is already taken
+            // Check if email is already taken
             var emailExists = await _db.Users
                 .AnyAsync(u => u.Email == dto.Email.ToLower());
 
             if (emailExists)
-                throw new InvalidOperationException("Email is already registered.");
+                throw new BadHttpRequestException("Email is already registered.");
 
-            // 2. Validate that the provided RoleId actually exists
-            var role = await _db.Roles.FindAsync(dto.RoleId)
-                ?? throw new InvalidOperationException("Invalid role specified.");
-
-            // 3. Hash password — BCrypt handles salt automatically
+            // Hash password
             var hashedPassword = BCrypt.Net.BCrypt.HashPassword(dto.Password);
 
-            // 4. Build user
+            // Generating Verification Token to store it in DB
+            var (rawToken, hashedToken, expiresAt) = await _authHelpers.GenerateVerificationToken();
+
+            // Build user object
             var user = new User
             {
                 FirstName = dto.FirstName.Trim(),
                 LastName = dto.LastName.Trim(),
                 Email = dto.Email.ToLower().Trim(),
                 Password = hashedPassword,
-                RoleId = dto.RoleId,
+                RoleId = 3, // Employee by default when Registering
                 IsApproved = false,
                 EmailVerifiedAt = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
             };
 
+            // Save User To DB
             _db.Users.Add(user);
             await _db.SaveChangesAsync();
 
-            // 5. Re-fetch with Role navigation property loaded for token generation
+            // Create Email Verification Token Object
+            var emailVerificationToken = new EmailVerification
+            {
+                UserId = user.Id,
+                Email = dto.Email,
+                Token = hashedToken,
+                ExpiresAt = expiresAt,
+                IsUsed = false,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+            };
+
+            // Save Token to DB
+            _db.EmailVerifications.Add(emailVerificationToken);
+            await _db.SaveChangesAsync();
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await _emailService.SendVerificationEmailAsync(user.Email, user.FirstName, rawToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to send verification email to {Email}", user.Email);
+                }
+            });
+
+            // Refetch with Role navigation property loaded for token generation
             var createdUser = await _db.Users
                 .Include(u => u.Role)
                 .FirstAsync(u => u.Id == user.Id);
 
-            // 6. Generate tokens
+            // Generate tokens
             var accessToken = _jwtService.GenerateAccessToken(createdUser);
-            var refreshToken = await CreateAndStoreRefreshTokenAsync(createdUser.Id);
+            var refreshToken = await _authHelpers.CreateAndStoreRefreshTokenAsync(createdUser.Id);
 
-            return BuildAuthResponse(createdUser, accessToken, refreshToken);
+            // Success Response
+            return AuthHelpers.BuildAuthResponse(createdUser, accessToken, refreshToken);
         }
 
-        // ─────────────────────────────────────────────
         // LOGIN
-        // ─────────────────────────────────────────────
         public async Task<AuthResponseDTO> LoginAsync(LoginRequestDTO dto)
         {
-            // 1. Find user by email — always load Role for token claims
+            // Find user by email — always load Role for token claims
             var user = await _db.Users
                 .Include(u => u.Role)
                 .FirstOrDefaultAsync(u => u.Email == dto.Email.ToLower());
 
-            // 2. Verify user exists and password matches
-            // Both checks are done before throwing — prevents timing attacks
-            // that could reveal whether the email exists
+            // Verify user exists and password matches
             if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.Password))
                 throw new UnauthorizedAccessException("Invalid email or password.");
 
-            // 3. Check account is approved
+            // Check account is approved
             if (!user.IsApproved)
                 throw new UnauthorizedAccessException("Your account is pending approval.");
 
-            // 4. Check email is verified
+            // Check email is verified
             if (user.EmailVerifiedAt == null)
                 throw new UnauthorizedAccessException("Please verify your email before logging in.");
 
-            // 5. Revoke all existing refresh tokens for this user (rotation strategy)
-            await RevokeAllUserRefreshTokensAsync(user.Id);
+            // Revoke all existing refresh tokens for this user
+            await _authHelpers.RevokeAllUserRefreshTokensAsync(user.Id);
 
-            // 6. Generate fresh tokens
+            // Generate fresh tokens
             var accessToken = _jwtService.GenerateAccessToken(user);
-            var refreshToken = await CreateAndStoreRefreshTokenAsync(user.Id);
+            var refreshToken = await _authHelpers.CreateAndStoreRefreshTokenAsync(user.Id);
 
-            return BuildAuthResponse(user, accessToken, refreshToken);
+            return AuthHelpers.BuildAuthResponse(user, accessToken, refreshToken);
         }
 
-        // ─────────────────────────────────────────────
         // REFRESH TOKEN
-        // ─────────────────────────────────────────────
         public async Task<AuthResponseDTO> RefreshTokenAsync(string refreshToken)
         {
             // 1. Find the token in DB — must be valid, not revoked, not expired
@@ -130,16 +148,14 @@ namespace ERP_Platform_API.Infrastructure.Services
 
             // 3. Issue new tokens
             var newAccessToken = _jwtService.GenerateAccessToken(storedToken.User);
-            var newRefreshToken = await CreateAndStoreRefreshTokenAsync(storedToken.User.Id);
+            var newRefreshToken = await _authHelpers.CreateAndStoreRefreshTokenAsync(storedToken.User.Id);
 
             await _db.SaveChangesAsync();
 
-            return BuildAuthResponse(storedToken.User, newAccessToken, newRefreshToken);
+            return AuthHelpers.BuildAuthResponse(storedToken.User, newAccessToken, newRefreshToken);
         }
 
-        // ─────────────────────────────────────────────
         // LOGOUT
-        // ─────────────────────────────────────────────
         public async Task LogoutAsync(string refreshToken)
         {
             var storedToken = await _db.RefreshTokens
@@ -155,9 +171,7 @@ namespace ERP_Platform_API.Infrastructure.Services
             await _db.SaveChangesAsync();
         }
 
-        // ─────────────────────────────────────────────
         // GET PROFILE
-        // ─────────────────────────────────────────────
         public async Task<UserDTO> GetProfileAsync(int userId)
         {
             var user = await _db.Users
@@ -175,9 +189,7 @@ namespace ERP_Platform_API.Infrastructure.Services
             };
         }
 
-        // ─────────────────────────────────────────────
         // REQUEST PASSWORD RESET
-        // ─────────────────────────────────────────────
         //public async Task RequestPasswordResetAsync(string email)
         //{
         //    var user = await _db.Users
@@ -203,9 +215,7 @@ namespace ERP_Platform_API.Infrastructure.Services
         //    // You'll implement this with an IEmailService later
         //}
 
-        // ─────────────────────────────────────────────
         // RESET PASSWORD
-        // ─────────────────────────────────────────────
         //public async Task ResetPasswordAsync(ResetPasswordRequestDTO dto)
         //{
         //    var user = await _db.Users
@@ -229,66 +239,9 @@ namespace ERP_Platform_API.Infrastructure.Services
         //    user.PasswordResetTokenExpiresAt = null;
 
         //    // 4. Revoke all refresh tokens — forces re-login on all devices
-        //    await RevokeAllUserRefreshTokensAsync(user.Id);
+        //    await _authHelpers.RevokeAllUserRefreshTokensAsync(user.Id);
 
         //    await _db.SaveChangesAsync();
         //}
-
-        // ─────────────────────────────────────────────
-        // PRIVATE HELPERS
-        // ─────────────────────────────────────────────
-        private async Task<string> CreateAndStoreRefreshTokenAsync(int userId)
-        {
-            var refreshTokenExpiryDays = int.Parse(
-                _config["JwtSettings:RefreshTokenExpiryDays"]!
-            );
-
-            var rawToken = _jwtService.GenerateRefreshToken();
-
-            var refreshToken = new RefreshToken
-            {
-                Token = rawToken,
-                UserId = userId,
-                ExpiresAt = DateTime.UtcNow.AddDays(refreshTokenExpiryDays),
-                IsRevoked = false,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            };
-
-            _db.RefreshTokens.Add(refreshToken);
-            await _db.SaveChangesAsync();
-
-            return rawToken;
-        }
-
-        private async Task RevokeAllUserRefreshTokensAsync(int userId)
-        {
-            var activeTokens = await _db.RefreshTokens
-                .Where(rt => rt.UserId == userId && !rt.IsRevoked)
-                .ToListAsync();
-
-            foreach (var token in activeTokens)
-            {
-                token.IsRevoked = true;
-                token.RevokedAt = DateTime.UtcNow;
-            }
-        }
-
-        private static AuthResponseDTO BuildAuthResponse(User user, string accessToken, string refreshToken)
-        {
-            return new AuthResponseDTO
-            {
-                AccessToken = accessToken,
-                RefreshToken = refreshToken,
-                User = new UserDTO
-                {
-                    Id = user.Id,
-                    FirstName = user.FirstName,
-                    LastName = user.LastName,
-                    Email = user.Email,
-                    Role = user.Role.Name
-                }
-            };
-        }
     }
 }

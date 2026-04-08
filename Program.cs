@@ -1,4 +1,5 @@
 using ERP_Platform_API.API.Validators;
+using ERP_Platform_API.Application.Interfaces;
 using ERP_Platform_API.Infrastructure.Data;
 using ERP_Platform_API.Infrastructure.Services;
 using ERP_Platform_API.Services.Interfaces;
@@ -42,13 +43,14 @@ options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 
 builder.Services.AddAuthorization();
 
-// FluentValidation — auto-validates DTOs before they hit the controller
+// Auto-validates DTOs before they hit the controller
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
 // Services
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 // Add services to the container.
 builder.Services.AddControllers();

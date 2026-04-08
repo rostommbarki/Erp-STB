@@ -1,4 +1,2 @@
 @ERP_Platform_API_HostAddress = http://localhost:5062
 
-GET {{ERP_Platform_API_HostAddress}}/<AuthController>
-###

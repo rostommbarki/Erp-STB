@@ -216,58 +216,90 @@ namespace ERP_Platform_API.Infrastructure.Services
         }
 
         // REQUEST PASSWORD RESET
-        //public async Task RequestPasswordResetAsync(string email)
-        //{
-        //    var user = await _db.Users
-        //        .FirstOrDefaultAsync(u => u.Email == email.ToLower());
+        public async Task<object> RequestPasswordResetAsync(string email)
+        {
+            var user = await _db.Users
+                .FirstOrDefaultAsync(u => u.Email == email.ToLower());
 
-        //    // Silently return if user not found — prevents email enumeration
-        //    // The controller always returns the same success response either way
-        //    if (user == null) return;
+            // Silently return if user not found to prevent email enumeration
+            if (user == null) return new{
+                message = "If that email exists, a reset link has been sent."
+            };
 
-        //    // Generate a short-lived, single-use reset token
-        //    var resetToken = Convert.ToBase64String(
-        //        System.Security.Cryptography.RandomNumberGenerator.GetBytes(64)
-        //    );
+            // Generate a short-lived and single-use reset token
+            var resetToken = Convert.ToBase64String(
+                System.Security.Cryptography.RandomNumberGenerator.GetBytes(64)
+            );
 
-        //    // Store hashed version of the token — never store raw reset tokens
-        //    user.PasswordResetToken = BCrypt.Net.BCrypt.HashPassword(resetToken);
-        //    user.PasswordResetTokenExpiresAt = DateTime.UtcNow.AddMinutes(15);
+            // Store hashed version of the token — never store raw reset tokens
+            var hashedResetToken = BCrypt.Net.BCrypt.HashPassword(resetToken);
 
-        //    await _db.SaveChangesAsync();
+            var passwordReset = new PasswordReset {
+                UserId = user.Id,
+                Email = email,
+                ResetToken = hashedResetToken,
+                ExpiresAt = DateTime.UtcNow.AddMinutes(15),
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+            };
 
-        //    // TODO: Send email with reset link containing the raw token
-        //    // e.g: https://yourapp.com/reset-password?token={resetToken}&email={email}
-        //    // You'll implement this with an IEmailService later
-        //}
+            _db.PasswordResets.Add(passwordReset);
+            await _db.SaveChangesAsync();
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await _emailService.SendPasswordResetEmailAsync(user.Email, user.FirstName, resetToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to send verification email to {Email}", user.Email);
+                }
+            });
+
+            return new
+            {
+                success = true,
+                message = "A reset password email was sent to your inbox. Please check it out !"
+            };
+        }
 
         // RESET PASSWORD
-        //public async Task ResetPasswordAsync(ResetPasswordRequestDTO dto)
-        //{
-        //    var user = await _db.Users
-        //        .FirstOrDefaultAsync(u => u.Email == dto.Email.ToLower())
-        //        ?? throw new KeyNotFoundException("User not found.");
+        public async Task<object> ResetPasswordAsync(string token, string email, ResetPasswordRequestDTO dto)
+        {
+            var resetPasswordToken = await _db.PasswordResets
+                .Include(e => e.User)
+                .Where(e => e.Email == email && !e.IsUsed && e.ExpiresAt > DateTime.UtcNow)
+                .OrderByDescending(e => e.CreatedAt)
+                .FirstOrDefaultAsync()
+                    ?? throw new KeyNotFoundException("Reset token not found or has expired.");
 
-        //    // 1. Check token exists and hasn't expired
-        //    if (user.PasswordResetToken == null || user.PasswordResetTokenExpiresAt == null)
-        //        throw new InvalidOperationException("No password reset was requested.");
+            // Check token exists and hasn't expired
+            if (resetPasswordToken == null)
+                throw new InvalidOperationException("No password reset was requested.");
 
-        //    if (user.PasswordResetTokenExpiresAt < DateTime.UtcNow)
-        //        throw new InvalidOperationException("Password reset token has expired.");
+            if (resetPasswordToken.ExpiresAt < DateTime.UtcNow)
+                throw new InvalidOperationException("Password reset token has expired.");
 
-        //    // 2. Verify the raw token against the stored hash
-        //    if (!BCrypt.Net.BCrypt.Verify(dto.Token, user.PasswordResetToken))
-        //        throw new UnauthorizedAccessException("Invalid reset token.");
+            // Verify the raw token against the stored hash
+            if (!BCrypt.Net.BCrypt.Verify(token, resetPasswordToken.ResetToken))
+                throw new UnauthorizedAccessException("Invalid reset token.");
 
-        //    // 3. Update password and clear reset token fields
-        //    user.Password = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
-        //    user.PasswordResetToken = null;
-        //    user.PasswordResetTokenExpiresAt = null;
+            // Update password and clear reset token fields
+            resetPasswordToken.User.Password = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+            resetPasswordToken.IsUsed = true;
 
-        //    // 4. Revoke all refresh tokens — forces re-login on all devices
-        //    await _authHelpers.RevokeAllUserRefreshTokensAsync(user.Id);
+            // Revoke all refresh tokens — forces re-login on all devices
+            await _authHelpers.RevokeAllUserRefreshTokensAsync(resetPasswordToken.User.Id);
 
-        //    await _db.SaveChangesAsync();
-        //}
+            await _db.SaveChangesAsync();
+
+            return new
+            {
+                success = true,
+                message = "A reset password email was sent to your inbox. Please check it out !"
+            };
+        }
     }
 }

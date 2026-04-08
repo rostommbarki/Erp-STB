@@ -62,19 +62,19 @@ namespace ERP_Platform_API.API.Controllers
             return Ok(result);
         }
 
-        //[HttpPost("request-password-reset")]
-        //public async Task<IActionResult> RequestPasswordReset([FromBody] string email)
-        //{
-        //    await _authService.RequestPasswordResetAsync(email);
-        //    // Always return 200 even if email not found — prevents user enumeration attacks
-        //    return Ok(new { message = "If that email exists, a reset link has been sent." });
-        //}
+        [HttpPost("request-password-reset")]
+        public async Task<IActionResult> RequestPasswordReset([FromBody] RequestPasswordResetDTO dto)
+        {
+            await _authService.RequestPasswordResetAsync(dto.Email);
 
-        //[HttpPost("reset-password")]
-        //public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequestDTO dto)
-        //{
-        //    await _authService.ResetPasswordAsync(dto);
-        //    return Ok(new { message = "Password reset successfully." });
-        //}
+            return Ok(new { message = "If that email exists, a reset link has been sent." });
+        }
+
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromQuery] string token, [FromQuery] string email, [FromBody] ResetPasswordRequestDTO dto)
+        {
+            await _authService.ResetPasswordAsync(token, email, dto);
+            return Ok(new { message = "Password reset successfully." });
+        }
     }
 }

@@ -12,7 +12,8 @@ namespace ERP_Platform_API.Services.Interfaces
 
         Task<object> VerifyEmailAsync(string token, string email);
 
-        //Task RequestPasswordResetAsync(string email);
-        //Task ResetPasswordAsync(ResetPasswordRequestDTO dto);
+        Task<object> RequestPasswordResetAsync(string email);
+
+        Task<object> ResetPasswordAsync(string token, string email, ResetPasswordRequestDTO dto);
     }
 }

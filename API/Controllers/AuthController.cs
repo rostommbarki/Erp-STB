@@ -62,6 +62,13 @@ namespace ERP_Platform_API.API.Controllers
             return Ok(result);
         }
 
+        [HttpPost("resend-verification")]
+        public async Task<IActionResult> ResendEmailVerification([FromBody] ResendVerificationDTO dto)
+        {
+            var result = await _authService.ResendEmailVerificationAsync(dto.Email);
+            return Ok(result);
+        }
+
         [HttpPost("request-password-reset")]
         public async Task<IActionResult> RequestPasswordReset([FromBody] RequestPasswordResetDTO dto)
         {

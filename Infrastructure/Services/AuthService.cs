@@ -215,6 +215,63 @@ namespace ERP_Platform_API.Infrastructure.Services
             };
         }
 
+        // RESEND EMAIL VERIFICATION
+        public async Task<object> ResendEmailVerificationAsync(string Email)
+        {
+            // Find user by email
+            var user = await _db.Users
+                .FirstOrDefaultAsync(u => u.Email == Email.ToLower())
+                    ?? throw new KeyNotFoundException("User not found.");
+
+            // Already verified — no need to resend
+            if (user.EmailVerifiedAt != null)
+                throw new InvalidOperationException("Email is already verified.");
+
+            // Expire all previous unused tokens for this user
+            var existingTokens = await _db.EmailVerifications
+                .Where(e => e.UserId == user.Id && !e.IsUsed && e.ExpiresAt > DateTime.UtcNow)
+                .ToListAsync();
+
+            foreach (var t in existingTokens)
+                t.ExpiresAt = DateTime.UtcNow;
+
+            // Generate a fresh token
+            var (rawToken, hashedToken, expiresAt) = await _authHelpers.GenerateVerificationToken();
+
+            var newVerification = new EmailVerification
+            {
+                UserId = user.Id,
+                Email = user.Email,
+                Token = hashedToken,
+                ExpiresAt = expiresAt,
+                IsUsed = false,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+            };
+
+            _db.EmailVerifications.Add(newVerification);
+            await _db.SaveChangesAsync();
+
+            // Send the email
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await _emailService.SendVerificationEmailAsync(user.Email, user.FirstName, rawToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to resend verification email to {Email}", user.Email);
+                }
+            });
+
+            return new
+            {
+                success = true,
+                message = "Verification email resent. Please check your inbox."
+            };
+        }
+
         // REQUEST PASSWORD RESET
         public async Task<object> RequestPasswordResetAsync(string email)
         {

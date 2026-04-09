@@ -1,4 +1,4 @@
-﻿namespace ERP_Platform_API.Application.Models.Enums
+﻿namespace ERP_Platform_API.Application.Enums
 {
     public enum UserRole
     {

@@ -1,5 +1,4 @@
-﻿using ERP_Platform_API.Application.Models;
-using ERP_Platform_API.Application.Models.Enums;
+﻿using ERP_Platform_API.Application.Enums;
 using ERP_Platform_API.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection.Emit;

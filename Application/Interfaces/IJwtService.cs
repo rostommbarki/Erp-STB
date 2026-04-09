@@ -1,4 +1,4 @@
-﻿using ERP_Platform_API.Application.Models;
+﻿using ERP_Platform_API.Domain.Entities;
 
 namespace ERP_Platform_API.Services.Interfaces
 {

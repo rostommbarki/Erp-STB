@@ -1,5 +1,5 @@
 ﻿using ERP_Platform_API.Application.DTOs.Auth;
-using ERP_Platform_API.Application.Models;
+using ERP_Platform_API.Domain.Entities;
 using ERP_Platform_API.Infrastructure.Data;
 using ERP_Platform_API.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;

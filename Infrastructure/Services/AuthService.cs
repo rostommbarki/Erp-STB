@@ -1,9 +1,9 @@
 ﻿using ERP_Platform_API.Application.DTOs.Auth;
 using ERP_Platform_API.Application.Interfaces;
-using ERP_Platform_API.Application.Models;
 using ERP_Platform_API.Infrastructure.Data;
 using ERP_Platform_API.Infrastructure.Helpers;
 using ERP_Platform_API.Services.Interfaces;
+using ERP_Platform_API.Domain.Entities;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;

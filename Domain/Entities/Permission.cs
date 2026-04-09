@@ -1,7 +1,6 @@
-﻿using ERP_Platform_API.Domain.Entities;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 
-namespace ERP_Platform_API.Application.Models
+namespace ERP_Platform_API.Domain.Entities
 {
     [Index (nameof(Id), IsUnique = true)]
     public class Permission : BaseEntity

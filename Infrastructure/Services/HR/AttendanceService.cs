@@ -1,0 +1,171 @@
+using ERP_Platform_API.Application.DTOs.HR.Attendance;
+using ERP_Platform_API.Application.Interfaces.HR;
+using ERP_Platform_API.Domain.Entities.HR;
+using ERP_Platform_API.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace ERP_Platform_API.Infrastructure.Services.HR
+{
+    public class AttendanceService(AppDbContext db) : IAttendanceService
+    {
+        private readonly AppDbContext _db = db;
+
+        // Standard shift: 08:00 – 17:00
+        private static readonly TimeOnly ShiftStart = new(8, 0);
+        private static readonly TimeOnly ShiftEnd = new(17, 0);
+
+        public async Task<AttendanceRecordResponseDTO> ClockInAsync(ClockInDTO dto)
+        {
+            var existing = await _db.AttendanceRecords
+                .FirstOrDefaultAsync(a => a.UserId == dto.EmployeeId && a.Date == dto.Date);
+
+            if (existing != null)
+                throw new InvalidOperationException($"Employee {dto.EmployeeId} already has a clock-in for {dto.Date}.");
+
+            var lateMinutes = 0;
+            if (dto.ClockIn > ShiftStart)
+                lateMinutes = (int)(dto.ClockIn - ShiftStart).TotalMinutes;
+
+            var record = new AttendanceRecord
+            {
+                UserId = dto.EmployeeId,
+                Date = dto.Date,
+                ClockIn = dto.ClockIn,
+                LateMinutes = lateMinutes,
+                Notes = dto.Notes,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            _db.AttendanceRecords.Add(record);
+            await _db.SaveChangesAsync();
+            return await MapAsync(record.Id);
+        }
+
+        public async Task<AttendanceRecordResponseDTO> ClockOutAsync(ClockOutDTO dto)
+        {
+            var record = await _db.AttendanceRecords
+                .FirstOrDefaultAsync(a => a.UserId == dto.EmployeeId && a.Date == dto.Date)
+                ?? throw new KeyNotFoundException($"No clock-in found for employee {dto.EmployeeId} on {dto.Date}.");
+
+            if (record.ClockOut.HasValue)
+                throw new InvalidOperationException("Employee already clocked out today.");
+
+            record.ClockOut = dto.ClockOut;
+
+            // Calculate overtime
+            if (dto.ClockOut > ShiftEnd)
+                record.OvertimeMinutes = (int)(dto.ClockOut - ShiftEnd).TotalMinutes;
+
+            await _db.SaveChangesAsync();
+            return await MapAsync(record.Id);
+        }
+
+        public async Task<AttendanceRecordResponseDTO?> GetTodayRecordAsync(int employeeId)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var record = await _db.AttendanceRecords
+                .Include(a => a.User)
+                .FirstOrDefaultAsync(a => a.UserId == employeeId && a.Date == today);
+            return record == null ? null : await MapAsync(record.Id);
+        }
+
+        public async Task<MonthlyAttendanceReportDTO> GetMonthlyReportAsync(int employeeId, int year, int month)
+        {
+            var employee = await _db.Users.FindAsync(employeeId)
+                ?? throw new KeyNotFoundException($"Employee {employeeId} not found.");
+
+            var records = await _db.AttendanceRecords
+                .Include(a => a.User)
+                .Where(a => a.UserId == employeeId && a.Date.Year == year && a.Date.Month == month)
+                .OrderBy(a => a.Date)
+                .ToListAsync();
+
+            var workingDays = GetWorkingDaysInMonth(year, month);
+            var daysPresent = records.Count;
+
+            return new MonthlyAttendanceReportDTO
+            {
+                EmployeeId = employeeId,
+                EmployeeName = $"{employee.FirstName} {employee.LastName}",
+                Month = month,
+                Year = year,
+                WorkingDaysInMonth = workingDays,
+                DaysPresent = daysPresent,
+                DaysAbsent = workingDays - daysPresent,
+                TotalLateMinutes = records.Sum(r => r.LateMinutes),
+                TotalOvertimeMinutes = records.Sum(r => r.OvertimeMinutes),
+                DailyRecords = records.Select(MapRecordToDTO).ToList()
+            };
+        }
+
+        public async Task<DepartmentAttendanceReportDTO> GetDepartmentReportAsync(int departmentId, int year, int month)
+        {
+            var department = await _db.Departments.FindAsync(departmentId)
+                ?? throw new KeyNotFoundException($"Department {departmentId} not found.");
+
+            var employees = await _db.Users
+                .Where(e => e.DepartmentId == departmentId)
+                .ToListAsync();
+
+            var reports = new List<MonthlyAttendanceReportDTO>();
+            foreach (var emp in employees)
+                reports.Add(await GetMonthlyReportAsync(emp.Id, year, month));
+
+            return new DepartmentAttendanceReportDTO
+            {
+                DepartmentId = departmentId,
+                DepartmentName = department.Name,
+                Month = month,
+                Year = year,
+                EmployeeReports = reports
+            };
+        }
+
+        public async Task<IEnumerable<AttendanceRecordResponseDTO>> GetEmployeeAttendanceAsync(int employeeId, DateOnly from, DateOnly to)
+        {
+            var records = await _db.AttendanceRecords
+                .Include(a => a.User)
+                .Where(a => a.UserId == employeeId && a.Date >= from && a.Date <= to)
+                .OrderBy(a => a.Date)
+                .ToListAsync();
+            return records.Select(MapRecordToDTO);
+        }
+
+        // ─── Helpers ──────────────────────────────────────────────────────────────
+
+        private async Task<AttendanceRecordResponseDTO> MapAsync(int id)
+        {
+            var r = await _db.AttendanceRecords
+                .Include(a => a.User)
+                .FirstOrDefaultAsync(a => a.Id == id)!;
+            return MapRecordToDTO(r!);
+        }
+
+        private static AttendanceRecordResponseDTO MapRecordToDTO(AttendanceRecord r) => new()
+        {
+            Id = r.Id,
+            EmployeeId = r.UserId,
+            EmployeeName = r.User != null ? $"{r.User.FirstName} {r.User.LastName}" : string.Empty,
+            Date = r.Date,
+            ClockIn = r.ClockIn,
+            ClockOut = r.ClockOut,
+            LateMinutes = r.LateMinutes,
+            OvertimeMinutes = r.OvertimeMinutes,
+            Notes = r.Notes
+        };
+
+        private static int GetWorkingDaysInMonth(int year, int month)
+        {
+            var daysInMonth = DateTime.DaysInMonth(year, month);
+            int count = 0;
+            for (int d = 1; d <= daysInMonth; d++)
+            {
+                var day = new DateTime(year, month, d).DayOfWeek;
+                if (day != DayOfWeek.Saturday && day != DayOfWeek.Sunday)
+                    count++;
+            }
+            return count;
+        }
+    }
+}

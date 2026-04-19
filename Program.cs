@@ -1,8 +1,10 @@
 using ERP_Platform_API.API.Middlewares;
 using ERP_Platform_API.API.Validators;
 using ERP_Platform_API.Application.Interfaces;
+using ERP_Platform_API.Application.Interfaces.HR;
 using ERP_Platform_API.Infrastructure.Data;
 using ERP_Platform_API.Infrastructure.Services;
+using ERP_Platform_API.Infrastructure.Services.HR;
 using ERP_Platform_API.Services.Interfaces;
 using FluentValidation;
 using FluentValidation.AspNetCore;
@@ -10,6 +12,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using ERP_Platform_API.Domain.Entities;
+using ERP_Platform_API.Application.Enums;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,8 +28,8 @@ var secret = jwtSettings["Secret"]!;
 
 builder.Services.AddAuthentication(options =>
 {
-options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 })
 .AddJwtBearer(options =>
 {
@@ -52,15 +56,52 @@ builder.Services.AddProblemDetails();
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
-// Services
+// ── Core Auth Services ────────────────────────────────────────────────────────
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 
+// ── HR Module Services ────────────────────────────────────────────────────────
+builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+builder.Services.AddScoped<IDepartmentService, DepartmentService>();
+builder.Services.AddScoped<IAgencyService, AgencyService>();
+builder.Services.AddScoped<ILeaveService, LeaveService>();
+builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddScoped<IPayrollService, PayrollService>();
+builder.Services.AddScoped<IEvaluationService, EvaluationService>();
+
+// IHttpContextAccessor (needed by EmployeeService for photo URL building)
+builder.Services.AddHttpContextAccessor();
+
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new() { Title = "ERP Platform API", Version = "v1" });
+    c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Description = "JWT Authorization header using the Bearer scheme. Enter: Bearer {token}",
+        Name = "Authorization",
+        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
+        Scheme = "Bearer"
+    });
+    c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    {
+        {
+            new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+            {
+                Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                {
+                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
 
 var app = builder.Build();
 
@@ -75,10 +116,64 @@ app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 
+// Serve uploaded files (photos, payslips, justifications)
+app.UseStaticFiles();
+
 app.UseAuthentication();
 
 app.UseAuthorization();
 
 app.MapControllers();
+
+// ─── Ensure Admin User Exists ─────────────────────────────────────────────
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    var context = services.GetRequiredService<AppDbContext>();
+    
+    // Seed within a transaction/try-catch for safety
+    try 
+    {
+        var adminUser = await context.Users.FirstOrDefaultAsync(u => u.Email == "admin@erp.com");
+        var adminRole = await context.Roles.FirstOrDefaultAsync(r => r.Name == "Admin");
+
+        if (adminUser == null)
+        {
+            if (adminRole != null)
+            {
+                adminUser = new User
+                {
+                    FirstName = "Admin",
+                    LastName = "SuperAdmin",
+                    Email = "admin@erp.com",
+                    Password = BCrypt.Net.BCrypt.HashPassword("Admin@123"),
+                    RoleId = adminRole.Id,
+                    IsApproved = true,
+                    EmailVerifiedAt = DateTime.UtcNow,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                context.Users.Add(adminUser);
+                await context.SaveChangesAsync();
+                Console.WriteLine("--> Admin user created successfully.");
+            }
+        }
+        else 
+        {
+            // Force reset password and status to ensure access
+            adminUser.Password = BCrypt.Net.BCrypt.HashPassword("Admin@123");
+            adminUser.IsApproved = true;
+            adminUser.EmailVerifiedAt ??= DateTime.UtcNow;
+            if (adminRole != null) adminUser.RoleId = adminRole.Id;
+            
+            await context.SaveChangesAsync();
+            Console.WriteLine("--> Admin user credentials verified and updated.");
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"--> Error seeding admin: {ex.Message}");
+    }
+}
 
 app.Run();

@@ -1,0 +1,179 @@
+using ERP_Platform_API.Application.DTOs.HR.Evaluation;
+using ERP_Platform_API.Application.Enums.HR;
+using ERP_Platform_API.Application.Interfaces.HR;
+using ERP_Platform_API.Domain.Entities.HR;
+using ERP_Platform_API.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+
+namespace ERP_Platform_API.Infrastructure.Services.HR
+{
+    public class EvaluationService(AppDbContext db) : IEvaluationService
+    {
+        private readonly AppDbContext _db = db;
+
+        public async Task<EvaluationFormResponseDTO> CreateTemplateAsync(EvaluationTemplateCreateDTO dto)
+        {
+            var criteriaJson = JsonSerializer.Serialize(dto.Criteria);
+            var template = new EvaluationTemplate
+            {
+                Name = dto.Name,
+                Year = dto.Year,
+                CriteriaJson = criteriaJson,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            _db.EvaluationTemplates.Add(template);
+            await _db.SaveChangesAsync();
+
+            // Return a minimal response wrapped in a form shape (template info only)
+            return new EvaluationFormResponseDTO
+            {
+                Id = template.Id,
+                TemplateId = template.Id,
+                TemplateName = template.Name,
+                EvaluationYear = template.Year,
+                CreatedAt = template.CreatedAt
+            };
+        }
+
+        public async Task<EvaluationFormResponseDTO> CreateEvaluationFormAsync(EvaluationFormCreateDTO dto)
+        {
+            var alreadyExists = await _db.EvaluationForms.AnyAsync(f =>
+                f.UserId == dto.EmployeeId && f.EvaluationYear == dto.EvaluationYear);
+            if (alreadyExists)
+                throw new InvalidOperationException($"Evaluation form for employee {dto.EmployeeId} for year {dto.EvaluationYear} already exists.");
+
+            var form = new EvaluationForm
+            {
+                TemplateId = dto.TemplateId,
+                UserId = dto.EmployeeId,
+                EvaluatorId = dto.EvaluatorId,
+                EvaluationYear = dto.EvaluationYear,
+                CurrentStep = EvaluationStep.SelfEvaluation,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            _db.EvaluationForms.Add(form);
+            await _db.SaveChangesAsync();
+            return await MapFormToResponseAsync(form.Id);
+        }
+
+        public async Task<EvaluationFormResponseDTO> GetEvaluationFormByIdAsync(int id) => await MapFormToResponseAsync(id);
+
+        public async Task<IEnumerable<EvaluationFormResponseDTO>> GetEvaluationsByEmployeeAsync(int employeeId)
+        {
+            var forms = await _db.EvaluationForms
+                .Include(f => f.Template)
+                .Include(f => f.User)
+                .Where(f => f.UserId == employeeId)
+                .OrderByDescending(f => f.EvaluationYear)
+                .ToListAsync();
+            return forms.Select(MapFormToDTO);
+        }
+
+        public async Task<IEnumerable<EvaluationFormResponseDTO>> GetAllEvaluationsAsync(int? year = null)
+        {
+            var query = _db.EvaluationForms
+                .Include(f => f.Template)
+                .Include(f => f.User)
+                .AsQueryable();
+            if (year.HasValue) query = query.Where(f => f.EvaluationYear == year);
+            var forms = await query.OrderByDescending(f => f.EvaluationYear).ToListAsync();
+            return forms.Select(MapFormToDTO);
+        }
+
+        public async Task<EvaluationFormResponseDTO> SubmitSelfEvaluationAsync(int formId, int employeeId, SelfEvalSubmitDTO dto)
+        {
+            var form = await _db.EvaluationForms.FindAsync(formId)
+                ?? throw new KeyNotFoundException("Evaluation form not found.");
+
+            if (form.UserId != employeeId)
+                throw new UnauthorizedAccessException("You can only submit your own self-evaluation.");
+
+            if (form.CurrentStep != EvaluationStep.SelfEvaluation)
+                throw new InvalidOperationException("Self-evaluation already submitted.");
+
+            var avgScore = dto.Scores.Count > 0 ? dto.Scores.Average(s => s.Score) : 0;
+            form.SelfEvalScore = Math.Round(avgScore, 2);
+            form.SelfEvalComments = dto.Comments;
+            form.SelfEvalDetailJson = JsonSerializer.Serialize(dto.Scores);
+            form.SelfEvalSubmittedAt = DateTime.UtcNow;
+            form.CurrentStep = EvaluationStep.ManagerEvaluation;
+
+            await _db.SaveChangesAsync();
+            return await MapFormToResponseAsync(formId);
+        }
+
+        public async Task<EvaluationFormResponseDTO> SubmitManagerEvaluationAsync(int formId, int managerId, ManagerEvalSubmitDTO dto)
+        {
+            var form = await _db.EvaluationForms.FindAsync(formId)
+                ?? throw new KeyNotFoundException("Evaluation form not found.");
+
+            if (form.CurrentStep != EvaluationStep.ManagerEvaluation)
+                throw new InvalidOperationException("Not ready for manager evaluation.");
+
+            var avgScore = dto.Scores.Count > 0 ? dto.Scores.Average(s => s.Score) : 0;
+            form.ManagerScore = Math.Round(avgScore, 2);
+            form.ManagerComments = dto.Comments;
+            form.ManagerEvalDetailJson = JsonSerializer.Serialize(dto.Scores);
+            form.ManagerEvalSubmittedAt = DateTime.UtcNow;
+            form.EvaluatorId = managerId;
+            form.CurrentStep = EvaluationStep.HRValidation;
+
+            await _db.SaveChangesAsync();
+            return await MapFormToResponseAsync(formId);
+        }
+
+        public async Task<EvaluationFormResponseDTO> ValidateByHRAsync(int formId, int hrId, HRValidationDTO dto)
+        {
+            var form = await _db.EvaluationForms.FindAsync(formId)
+                ?? throw new KeyNotFoundException("Evaluation form not found.");
+
+            if (form.CurrentStep != EvaluationStep.HRValidation)
+                throw new InvalidOperationException("Not ready for HR validation.");
+
+            form.HRValidatedScore = dto.FinalScore;
+            form.HRComments = dto.Comments;
+            form.HRValidatedAt = DateTime.UtcNow;
+            form.HRValidatorId = hrId;
+            form.CurrentStep = EvaluationStep.Completed;
+
+            await _db.SaveChangesAsync();
+            return await MapFormToResponseAsync(formId);
+        }
+
+        // ─── Helpers ──────────────────────────────────────────────────────────────
+
+        private async Task<EvaluationFormResponseDTO> MapFormToResponseAsync(int id)
+        {
+            var form = await _db.EvaluationForms
+                .Include(f => f.Template)
+                .Include(f => f.User)
+                .FirstOrDefaultAsync(f => f.Id == id)
+                ?? throw new KeyNotFoundException("Evaluation form not found.");
+            return MapFormToDTO(form);
+        }
+
+        private static EvaluationFormResponseDTO MapFormToDTO(EvaluationForm f) => new()
+        {
+            Id = f.Id,
+            EmployeeId = f.UserId,
+            EmployeeName = f.User != null ? $"{f.User.FirstName} {f.User.LastName}" : string.Empty,
+            TemplateId = f.TemplateId,
+            TemplateName = f.Template?.Name ?? string.Empty,
+            EvaluationYear = f.EvaluationYear,
+            CurrentStep = f.CurrentStep.ToString(),
+            SelfEvalScore = f.SelfEvalScore,
+            ManagerScore = f.ManagerScore,
+            HRValidatedScore = f.HRValidatedScore,
+            SelfEvalComments = f.SelfEvalComments,
+            ManagerComments = f.ManagerComments,
+            HRComments = f.HRComments,
+            SelfEvalSubmittedAt = f.SelfEvalSubmittedAt,
+            ManagerEvalSubmittedAt = f.ManagerEvalSubmittedAt,
+            HRValidatedAt = f.HRValidatedAt,
+            CreatedAt = f.CreatedAt
+        };
+    }
+}

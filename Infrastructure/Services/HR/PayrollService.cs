@@ -1,0 +1,406 @@
+using ERP_Platform_API.Application.DTOs.HR.Payroll;
+using ERP_Platform_API.Application.Interfaces.HR;
+using ERP_Platform_API.Domain.Entities.HR;
+using ERP_Platform_API.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace ERP_Platform_API.Infrastructure.Services.HR
+{
+    public class PayrollService(AppDbContext db) : IPayrollService
+    {
+        private readonly AppDbContext _db = db;
+
+        // ─── Tunisian Payroll Constants ───────────────────────────────────────────
+        private const decimal CnssEmployeeRate = 0.0918m;   // 9.18%
+        private const decimal CnssEmployerRate = 0.1657m;   // 16.57%
+        private const decimal ProfessionalDeductionRate = 0.10m;
+        private const decimal ProfessionalDeductionCap = 2000m; // TND/year → /12 monthly
+
+        public async Task<PayslipResponseDTO> GeneratePayslipAsync(PayslipGenerateDTO dto)
+        {
+            var employee = await _db.Users
+                .Include(e => e.Department)
+                .FirstOrDefaultAsync(e => e.Id == dto.EmployeeId)
+                ?? throw new KeyNotFoundException($"Employee {dto.EmployeeId} not found.");
+
+            // Get attendance for the month
+            var records = await _db.AttendanceRecords
+                .Where(a => a.UserId == dto.EmployeeId
+                         && a.Date.Year == dto.Year
+                         && a.Date.Month == dto.Month)
+                .ToListAsync();
+
+            var workingDaysInMonth = GetWorkingDaysInMonth(dto.Year, dto.Month);
+            var daysPresent = records.Count;
+            var daysAbsent = workingDaysInMonth - daysPresent;
+            var overtimeMinutes = records.Sum(r => r.OvertimeMinutes);
+            var overtimeHours = overtimeMinutes / 60;
+
+            // Daily rate
+            var dailyRate = (employee.BaseSalary ?? 0m) / workingDaysInMonth;
+            var absenceDeduction = dailyRate * daysAbsent;
+
+            // Overtime pay: 125% for first 8h weekly, we simplify to 125% daily rate per hour
+            var hourlyRate = (employee.BaseSalary ?? 0m) / (workingDaysInMonth * 8);
+            var overtimePay = dto.ManualOvertimePay ?? (hourlyRate * (decimal)overtimeHours * 1.25m);
+
+            var grossSalary = (employee.BaseSalary ?? 0m) - absenceDeduction + overtimePay;
+
+            // CNSS
+            var cnssEmployee = Math.Round(grossSalary * CnssEmployeeRate, 3);
+            var cnssEmployer = Math.Round(grossSalary * CnssEmployerRate, 3);
+
+            // Professional deduction (monthly cap = 2000/12 TND)
+            var profDeductionMonthly = Math.Min(grossSalary * ProfessionalDeductionRate, ProfessionalDeductionCap / 12);
+
+            // Taxable income
+            var taxableIncome = grossSalary - cnssEmployee - profDeductionMonthly;
+
+            // IRPP (monthly brackets — annual brackets / 12)
+            var irpp = CalculateMonthlyIrpp(taxableIncome);
+
+            var otherDeductions = dto.ManualOtherDeductions ?? 0m;
+            var netSalary = grossSalary - cnssEmployee - irpp - otherDeductions;
+
+            // Upsert payslip
+            var existing = await _db.Payslips
+                .FirstOrDefaultAsync(p => p.UserId == dto.EmployeeId
+                                       && p.Month == dto.Month
+                                       && p.Year == dto.Year);
+
+            if (existing != null)
+            {
+                UpdatePayslip(existing, grossSalary, (employee.BaseSalary ?? 0m), absenceDeduction, overtimePay,
+                    cnssEmployee, cnssEmployer, irpp, otherDeductions, netSalary,
+                    daysPresent, daysAbsent, overtimeHours);
+            }
+            else
+            {
+                var payslip = new Payslip
+                {
+                    UserId = dto.EmployeeId,
+                    Month = dto.Month,
+                    Year = dto.Year,
+                    BaseSalary = (employee.BaseSalary ?? 0m),
+                    AbsenceDeduction = Math.Round(absenceDeduction, 3),
+                    OvertimePay = Math.Round(overtimePay, 3),
+                    GrossSalary = Math.Round(grossSalary, 3),
+                    CnssEmployee = cnssEmployee,
+                    CnssEmployer = cnssEmployer,
+                    IrppAmount = Math.Round(irpp, 3),
+                    OtherDeductions = otherDeductions,
+                    NetSalary = Math.Round(netSalary, 3),
+                    WorkedDays = daysPresent,
+                    AbsentDays = daysAbsent,
+                    OvertimeHours = overtimeHours,
+                    IsGenerated = true,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                _db.Payslips.Add(payslip);
+            }
+
+            await _db.SaveChangesAsync();
+
+            var saved = await _db.Payslips
+                .Include(p => p.User).ThenInclude(e => e.Department)
+                .FirstAsync(p => p.UserId == dto.EmployeeId && p.Month == dto.Month && p.Year == dto.Year);
+
+            return MapPayslipToDTO(saved);
+        }
+
+        public async Task<PayslipResponseDTO> GetPayslipByIdAsync(int id)
+        {
+            var payslip = await _db.Payslips
+                .Include(p => p.User).ThenInclude(e => e.Department)
+                .FirstOrDefaultAsync(p => p.Id == id)
+                ?? throw new KeyNotFoundException($"Payslip {id} not found.");
+            return MapPayslipToDTO(payslip);
+        }
+
+        public async Task<IEnumerable<PayslipResponseDTO>> GetPayslipsByEmployeeAsync(int employeeId)
+        {
+            var payslips = await _db.Payslips
+                .Include(p => p.User).ThenInclude(e => e.Department)
+                .Where(p => p.UserId == employeeId)
+                .OrderByDescending(p => p.Year).ThenByDescending(p => p.Month)
+                .ToListAsync();
+            return payslips.Select(MapPayslipToDTO);
+        }
+
+        public async Task<PayrollSummaryDTO> GetMonthlySummaryAsync(int year, int month)
+        {
+            var payslips = await _db.Payslips
+                .Include(p => p.User).ThenInclude(e => e.Department)
+                .Where(p => p.Year == year && p.Month == month)
+                .ToListAsync();
+
+            return new PayrollSummaryDTO
+            {
+                Month = month,
+                Year = year,
+                TotalEmployees = payslips.Count,
+                TotalGrossSalary = payslips.Sum(p => p.GrossSalary),
+                TotalCnssEmployee = payslips.Sum(p => p.CnssEmployee),
+                TotalCnssEmployer = payslips.Sum(p => p.CnssEmployer),
+                TotalIrpp = payslips.Sum(p => p.IrppAmount),
+                TotalNetSalary = payslips.Sum(p => p.NetSalary),
+                Payslips = payslips.Select(MapPayslipToDTO).ToList()
+            };
+        }
+
+        public async Task<byte[]> GeneratePayslipPdfAsync(int payslipId)
+        {
+            var payslip = await _db.Payslips
+                .Include(p => p.User).ThenInclude(e => e.Department)
+                .FirstOrDefaultAsync(p => p.Id == payslipId)
+                ?? throw new KeyNotFoundException($"Payslip {payslipId} not found.");
+
+            QuestPDF.Settings.License = LicenseType.Community;
+
+            var document = Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    page.Size(PageSizes.A4);
+                    page.Margin(2, Unit.Centimetre);
+                    page.DefaultTextStyle(x => x.FontSize(10));
+
+                    page.Header().Column(col =>
+                    {
+                        col.Item().Row(row =>
+                        {
+                            row.RelativeItem().Text("BULLETIN DE PAIE")
+                                .Bold().FontSize(18).FontColor(Colors.Blue.Darken3);
+                            row.ConstantItem(150).AlignRight().Text(
+                                $"{GetMonthName(payslip.Month)} {payslip.Year}")
+                                .FontSize(12).FontColor(Colors.Grey.Darken1);
+                        });
+                        col.Item().PaddingTop(5).LineHorizontal(1).LineColor(Colors.Blue.Darken3);
+                    });
+
+                    page.Content().PaddingTop(20).Column(col =>
+                    {
+                        // Employee info section
+                        col.Item().Background(Colors.Blue.Lighten5).Padding(10).Row(row =>
+                        {
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item().Text($"Employé : {payslip.User.FirstName} {payslip.User.LastName}").SemiBold();
+                                c.Item().Text($"Poste : {payslip.User.PositionTitle}");
+                                c.Item().Text($"Département : {payslip.User.Department?.Name}");
+                            });
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item().Text($"CIN : {payslip.User.CIN}");
+                                c.Item().Text($"Date d'embauche : {payslip.User.HireDate:dd/MM/yyyy}");
+                                c.Item().Text($"Période : {GetMonthName(payslip.Month)} {payslip.Year}");
+                            });
+                        });
+
+                        col.Item().PaddingTop(15).Text("DÉTAIL DE LA RÉMUNÉRATION").SemiBold().FontSize(12);
+                        col.Item().PaddingTop(5).Table(table =>
+                        {
+                            table.ColumnsDefinition(columns =>
+                            {
+                                columns.RelativeColumn(3);
+                                columns.RelativeColumn(1);
+                            });
+
+                            // Header
+                            table.Header(header =>
+                            {
+                                header.Cell().Background(Colors.Blue.Darken3).Padding(5)
+                                    .Text("Libellé").SemiBold().FontColor(Colors.White);
+                                header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignRight()
+                                    .Text("Montant (TND)").SemiBold().FontColor(Colors.White);
+                            });
+
+                            // Earnings
+                            AddTableRow(table, "GAINS", "", isSection: true);
+                            AddTableRow(table, "Salaire de base", $"{payslip.BaseSalary:F3}");
+                            AddTableRow(table, "Heures supplémentaires", $"{payslip.OvertimePay:F3}");
+                            AddTableRow(table, "Déduction absences", $"-{payslip.AbsenceDeduction:F3}", isNegative: true);
+                            AddTableRow(table, "SALAIRE BRUT", $"{payslip.GrossSalary:F3}", isBold: true);
+
+                            // Deductions
+                            AddTableRow(table, "RETENUES", "", isSection: true);
+                            AddTableRow(table, "CNSS (9,18%)", $"-{payslip.CnssEmployee:F3}", isNegative: true);
+                            AddTableRow(table, "IRPP", $"-{payslip.IrppAmount:F3}", isNegative: true);
+                            AddTableRow(table, "Autres retenues", $"-{payslip.OtherDeductions:F3}", isNegative: true);
+
+                            // Net
+                            AddTableRow(table, "SALAIRE NET À PAYER", $"{payslip.NetSalary:F3}", isBold: true, isNet: true);
+                        });
+
+                        // Attendance summary
+                        col.Item().PaddingTop(15).Text("RÉCAPITULATIF PRÉSENCE").SemiBold().FontSize(12);
+                        col.Item().PaddingTop(5).Row(row =>
+                        {
+                            row.RelativeItem().Background(Colors.Green.Lighten4).Padding(8).AlignCenter().Column(c =>
+                            {
+                                c.Item().Text($"{payslip.WorkedDays}").Bold().FontSize(20).FontColor(Colors.Green.Darken3);
+                                c.Item().Text("Jours travaillés").FontSize(9);
+                            });
+                            row.ConstantItem(10);
+                            row.RelativeItem().Background(Colors.Red.Lighten4).Padding(8).AlignCenter().Column(c =>
+                            {
+                                c.Item().Text($"{payslip.AbsentDays}").Bold().FontSize(20).FontColor(Colors.Red.Darken3);
+                                c.Item().Text("Jours absents").FontSize(9);
+                            });
+                            row.ConstantItem(10);
+                            row.RelativeItem().Background(Colors.Orange.Lighten4).Padding(8).AlignCenter().Column(c =>
+                            {
+                                c.Item().Text($"{payslip.OvertimeHours}").Bold().FontSize(20).FontColor(Colors.Orange.Darken3);
+                                c.Item().Text("Heures sup.").FontSize(9);
+                            });
+                        });
+
+                        // Employer charges info box
+                        col.Item().PaddingTop(15).Background(Colors.Grey.Lighten4).Padding(10).Column(c =>
+                        {
+                            c.Item().Text("CHARGES PATRONALES (à titre informatif)").SemiBold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                            c.Item().PaddingTop(3).Text($"CNSS Employeur (16,57%) : {payslip.CnssEmployer:F3} TND")
+                                .FontSize(9).FontColor(Colors.Grey.Darken1);
+                        });
+                    });
+
+                    page.Footer().AlignCenter().Text(text =>
+                    {
+                        text.Span("Document généré automatiquement le ").FontSize(8).FontColor(Colors.Grey.Medium);
+                        text.Span(DateTime.Now.ToString("dd/MM/yyyy HH:mm")).FontSize(8).FontColor(Colors.Grey.Medium);
+                        text.Span(" — Confidentiel").FontSize(8).FontColor(Colors.Grey.Medium);
+                    });
+                });
+            });
+
+            var pdfBytes = document.GeneratePdf();
+
+            // Save to disk
+            var dir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "payslips");
+            Directory.CreateDirectory(dir);
+            var fileName = $"payslip_{payslip.UserId}_{payslip.Year}_{payslip.Month:D2}.pdf";
+            await File.WriteAllBytesAsync(Path.Combine(dir, fileName), pdfBytes);
+
+            payslip.PdfFilePath = $"/uploads/payslips/{fileName}";
+            await _db.SaveChangesAsync();
+
+            return pdfBytes;
+        }
+
+        // ─── Tunisian IRPP Monthly Calculation ───────────────────────────────────
+
+        /// <summary>
+        /// Calculates monthly IRPP based on annualized taxable income.
+        /// Brackets (Code IRPP 2024):
+        ///   0%   for income ≤ 5,000 TND/year
+        ///   15%  for income 5,001 – 20,000 TND/year
+        ///   25%  for income 20,001 – 30,000 TND/year
+        ///   30%  for income 30,001 – 50,000 TND/year
+        ///   35%  for income > 50,000 TND/year
+        /// </summary>
+        private static decimal CalculateMonthlyIrpp(decimal monthlyTaxableIncome)
+        {
+            var annualIncome = monthlyTaxableIncome * 12;
+            decimal annualIrpp = 0;
+
+            if (annualIncome <= 5000)
+                annualIrpp = 0;
+            else if (annualIncome <= 20000)
+                annualIrpp = (annualIncome - 5000) * 0.15m;
+            else if (annualIncome <= 30000)
+                annualIrpp = (15000 * 0.15m) + ((annualIncome - 20000) * 0.25m);
+            else if (annualIncome <= 50000)
+                annualIrpp = (15000 * 0.15m) + (10000 * 0.25m) + ((annualIncome - 30000) * 0.30m);
+            else
+                annualIrpp = (15000 * 0.15m) + (10000 * 0.25m) + (20000 * 0.30m) + ((annualIncome - 50000) * 0.35m);
+
+            return Math.Round(annualIrpp / 12, 3);
+        }
+
+        // ─── Private helpers ─────────────────────────────────────────────────────
+
+        private static int GetWorkingDaysInMonth(int year, int month)
+        {
+            var daysInMonth = DateTime.DaysInMonth(year, month);
+            int count = 0;
+            for (int d = 1; d <= daysInMonth; d++)
+            {
+                var day = new DateTime(year, month, d).DayOfWeek;
+                if (day != DayOfWeek.Saturday && day != DayOfWeek.Sunday) count++;
+            }
+            return count;
+        }
+
+        private static string GetMonthName(int month) => new DateTime(2000, month, 1).ToString("MMMM",
+            new System.Globalization.CultureInfo("fr-FR"));
+
+        private static void UpdatePayslip(Payslip p, decimal gross, decimal baseSalary,
+            decimal absDeduction, decimal overtimePay, decimal cnssEmp, decimal cnssEmpr,
+            decimal irpp, decimal otherDed, decimal net, int workedDays, int absentDays, int overtimeHours)
+        {
+            p.GrossSalary = Math.Round(gross, 3);
+            p.BaseSalary = baseSalary;
+            p.AbsenceDeduction = Math.Round(absDeduction, 3);
+            p.OvertimePay = Math.Round(overtimePay, 3);
+            p.CnssEmployee = cnssEmp;
+            p.CnssEmployer = cnssEmpr;
+            p.IrppAmount = Math.Round(irpp, 3);
+            p.OtherDeductions = otherDed;
+            p.NetSalary = Math.Round(net, 3);
+            p.WorkedDays = workedDays;
+            p.AbsentDays = absentDays;
+            p.OvertimeHours = overtimeHours;
+            p.IsGenerated = true;
+            p.UpdatedAt = DateTime.UtcNow;
+        }
+
+        private static void AddTableRow(TableDescriptor table, string label, string amount,
+            bool isSection = false, bool isBold = false, bool isNegative = false, bool isNet = false)
+        {
+            var bgColor = isSection ? Colors.Blue.Lighten3 : (isNet ? Colors.Green.Lighten3 : Colors.White);
+            var textColor = isNegative ? Colors.Red.Darken2 : Colors.Black;
+            bool shouldBold = isBold || isSection;
+            Color labelColor = isSection ? Colors.Blue.Darken4 : textColor;
+
+            var labelStyle = table.Cell().Background(bgColor).Padding(4).Text(label)
+                .FontSize(isSection ? 9 : 10)
+                .FontColor(labelColor);
+            if (shouldBold) labelStyle.Bold();
+
+            var amountStyle = table.Cell().Background(bgColor).Padding(4).AlignRight().Text(amount)
+                .FontSize(10)
+                .FontColor(isSection ? Colors.Blue.Darken4 : textColor);
+            if (shouldBold) amountStyle.Bold();
+        }
+
+        private static PayslipResponseDTO MapPayslipToDTO(Payslip p) => new()
+        {
+            Id = p.Id,
+            EmployeeId = p.UserId,
+            EmployeeName = $"{p.User?.FirstName} {p.User?.LastName}",
+            PositionTitle = p.User?.PositionTitle ?? string.Empty,
+            DepartmentName = p.User?.Department?.Name ?? string.Empty,
+            Month = p.Month,
+            Year = p.Year,
+            BaseSalary = p.BaseSalary,
+            OvertimePay = p.OvertimePay,
+            GrossSalary = p.GrossSalary,
+            AbsenceDeduction = p.AbsenceDeduction,
+            CnssEmployee = p.CnssEmployee,
+            CnssEmployer = p.CnssEmployer,
+            IrppAmount = p.IrppAmount,
+            OtherDeductions = p.OtherDeductions,
+            NetSalary = p.NetSalary,
+            WorkedDays = p.WorkedDays,
+            AbsentDays = p.AbsentDays,
+            OvertimeHours = p.OvertimeHours,
+            IsGenerated = p.IsGenerated,
+            PdfUrl = p.PdfFilePath,
+            CreatedAt = p.CreatedAt
+        };
+    }
+}

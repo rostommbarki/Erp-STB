@@ -1,0 +1,357 @@
+### ============================================================
+### ERP Platform API — Module 2: HR & Paie (Version Fusionnée User/Employee)
+### Fichier de tests complet (.http) — VS Code REST Client
+### ============================================================
+### UTILISATION :
+###   1. Installer l'extension "REST Client" dans VS Code
+###   2. Copier le token JWT après login dans @token ci-dessous
+###   3. Exécuter chaque requête avec "Send Request"
+### ============================================================
+
+@base = http://localhost:5062
+
+# =============================================================
+# 0. AUTHENTIFICATION
+# =============================================================
+
+### 0.1 — Login Admin
+# @name loginAdmin
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@erp.com",
+  "password": "Admin@123"
+}
+
+### RÉCUPÉRATION DU TOKEN
+@token = {{loginAdmin.response.body.accessToken}}
+
+###
+
+###
+
+
+# =============================================================
+# 1. AGENCES — /api/agencies
+# =============================================================
+
+### 1.1 — Créer une agence (Tunis)
+# @name createAgency
+POST {{base}}/api/agencies
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Agence Tunis Centre",
+  "address": "Avenue Habib Bourguiba",
+  "city": "Tunis",
+  "phone": "+216 71 000 001"
+}
+
+### RÉCUPÉRATION DE L'ID AGENCE
+@agencyId = {{createAgency.response.body.id}}
+
+###
+
+### 1.2 — Créer une agence (Sfax)
+POST {{base}}/api/agencies
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Agence Sfax",
+  "address": "Rue de Lausanne",
+  "city": "Sfax",
+  "phone": "+216 74 000 002"
+}
+
+###
+
+### 1.3 — Lister toutes les agences
+GET {{base}}/api/agencies
+Authorization: Bearer {{token}}
+
+###
+
+# =============================================================
+# 2. DÉPARTEMENTS — /api/departments
+# =============================================================
+
+### 2.1 — Créer département Informatique
+# @name createDepartment
+POST {{base}}/api/departments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Informatique",
+  "description": "Développement et systèmes"
+}
+
+### RÉCUPÉRATION DE L'ID DÉPARTEMENT
+@departmentId = {{createDepartment.response.body.id}}
+
+###
+
+### 2.2 — Créer département RH
+POST {{base}}/api/departments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ressources Humaines",
+  "description": "Gestion du personnel"
+}
+
+###
+
+# =============================================================
+# 3. EMPLOYÉS — /api/employees
+# =============================================================
+
+### 3.1 — Créer profil employé (Crée le compte ET le profil RH)
+# @name createEmployee
+POST {{base}}/api/employees
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "yassine@erp.com",
+  "password": "User@123",
+  "firstName": "Yassine",
+  "lastName": "Maamouri",
+  "cin": "09876543",
+  "dateOfBirth": "1992-05-15",
+  "gender": 1,
+  "phone": "+216 98 111 222",
+  "address": "Tunis, Tunisie",
+  "hireDate": "2024-01-01",
+  "contractType": 1,
+  "baseSalary": 2500.000,
+  "category": "Cadre",
+  "positionTitle": "Développeur Senior",
+  "departmentId": {{departmentId}},
+  "agencyId": {{agencyId}}
+}
+
+### RÉCUPÉRATION DE L'ID EMPLOYÉ (ID User généré)
+@newUserId = {{createEmployee.response.body.id}}
+
+###
+
+### 3.2 — Lister tous les employés
+GET {{base}}/api/employees
+Authorization: Bearer {{token}}
+
+### 3.3 — Mettre à jour un employé (Admin)
+PUT {{base}}/api/employees/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "positionTitle": "Expert Développeur",
+  "baseSalary": 4200.000,
+  "category": "Expert",
+  "phone": "+216 55 444 333"
+}
+
+###
+
+### 3.4 — Organigramme interactif
+GET {{base}}/api/employees/org-chart
+Authorization: Bearer {{token}}
+
+###
+
+# =============================================================
+# 4. CONGÉS — /api/leaves
+# =============================================================
+
+### 4.1 — Initialiser les soldes de congé (Employé ID=1, Année 2025)
+POST {{base}}/api/leaves/balances/1/initialize?year=2025
+Authorization: Bearer {{token}}
+
+###
+
+### 4.2 — Demande de congé annuel (Employé ID=1)
+POST {{base}}/api/leaves
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="leaveTypeId"
+
+1
+--boundary
+Content-Disposition: form-data; name="startDate"
+
+2025-08-01
+--boundary
+Content-Disposition: form-data; name="endDate"
+
+2025-08-15
+--boundary
+Content-Disposition: form-data; name="reason"
+
+Congés d'été
+--boundary--
+
+### (Alternative Multipart pour justificatif)
+# POST {{base}}/api/leaves
+# Authorization: Bearer {{token}}
+# Content-Type: multipart/form-data; boundary=boundary
+#
+# --boundary
+# Content-Disposition: form-data; name="leaveTypeId"
+# 1
+# --boundary
+# Content-Disposition: form-data; name="startDate"
+# 2025-08-01
+# --boundary
+# Content-Disposition: form-data; name="endDate"
+# 2025-08-15
+# --boundary
+# Content-Disposition: form-data; name="justification"; filename="certif.pdf"
+# Content-Type: application/pdf
+#
+# < ./certif.pdf
+# --boundary--
+
+###
+
+### 4.3 — Liste des demandes (RH)
+GET {{base}}/api/leaves
+Authorization: Bearer {{token}}
+
+###
+
+### 4.4 — Approbation Manager
+POST {{base}}/api/leaves/1/approve-manager
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "note": "Approuvé par le manager"
+}
+
+###
+
+# =============================================================
+# 5. PRÉSENCES — /api/attendance
+# =============================================================
+
+### 5.1 — Pointer Entrée
+POST {{base}}/api/attendance/clock-in
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "employeeId": 1,
+  "date": "2025-01-19",
+  "clockIn": "08:30:00",
+  "notes": "Arrivée à l'heure"
+}
+
+###
+
+### 5.2 — Pointer Sortie
+POST {{base}}/api/attendance/clock-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "employeeId": 1,
+  "date": "2025-01-19",
+  "clockOut": "17:30:00"
+}
+
+###
+
+# =============================================================
+# 6. PAIE — /api/payroll
+# =============================================================
+
+### 6.1 — Générer bulletin de paie
+POST {{base}}/api/payroll/generate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "employeeId": 1,
+  "month": 1,
+  "year": 2025
+}
+
+###
+
+### 6.2 — Télécharger PDF du bulletin (ID=1)
+GET {{base}}/api/payroll/1/pdf
+Authorization: Bearer {{token}}
+
+###
+
+# =============================================================
+# 7. ÉVALUATIONS — /api/evaluations
+# =============================================================
+
+### 7.1 — Créer Modèle d'Évaluation
+POST {{base}}/api/evaluations/templates
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Annuelle 2025",
+  "year": 2025,
+  "criteria": [
+    { "name": "Productivité", "weight": 50 },
+    { "name": "Soft Skills", "weight": 50 }
+  ]
+}
+
+###
+
+### 7.2 — Créer Formulaire (pour Yassine ID=1)
+POST {{base}}/api/evaluations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "templateId": 1,
+  "employeeId": 1,
+  "evaluatorId": 999,
+  "evaluationYear": 2025
+}
+
+###
+
+# =============================================================
+# 8. SELF-SERVICE — /api/self-service
+# =============================================================
+# (Note: Le @token doit être celui de l'employé Yassine)
+
+### 8.1 — Voir mon profil
+GET {{base}}/api/self-service/profile
+Authorization: Bearer {{token}}
+
+### 8.2 — Mettre à jour mes infos (Self-Service)
+PUT {{base}}/api/self-service/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "phone": "+216 99 888 777",
+  "address": "Ma nouvelle adresse, Sfax"
+}
+
+###
+
+### 8.3 — Voir mes soldes
+GET {{base}}/api/self-service/leave-balances
+Authorization: Bearer {{token}}
+
+###
+
+### 8.4 — Voir mes bulletins de paie
+GET {{base}}/api/self-service/payslips
+Authorization: Bearer {{token}}

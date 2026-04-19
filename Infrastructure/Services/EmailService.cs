@@ -1,4 +1,4 @@
-﻿using ERP_Platform_API.Application.Interfaces;
+using ERP_Platform_API.Application.Interfaces;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
@@ -109,6 +109,41 @@ namespace ERP_Platform_API.Infrastructure.Services
             """;
 
             await SendEmailAsync(toEmail, "Reset your password – ERP Platform", body);
+        }
+
+        public async Task SendNewAccountEmailAsync(string toEmail, string firstName, string password)
+        {
+            var loginUrl = "http://localhost:5062/login"; // Placeholder URL
+
+            var body = $"""
+                <html>
+                <body style="font-family: Arial, sans-serif; color: #333;">
+                    <div style="max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+                        <h2 style="color: #4F46E5;">Welcome to ERP Platform!</h2>
+                        <p>Hi {firstName},</p>
+                        <p>Your account has been successfully created. You can now log in using the credentials below:</p>
+                        
+                        <div style="background-color: #f9fafb; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                            <p style="margin: 5px 0;"><strong>Email:</strong> {toEmail}</p>
+                            <p style="margin: 5px 0;"><strong>Password:</strong> <code style="background: #e5e7eb; padding: 2px 4px; border-radius: 4px;">{password}</code></p>
+                        </div>
+
+                        <p>We recommend that you change your password after your first login.</p>
+                        
+                        <a href="{loginUrl}" 
+                           style="display:inline-block; padding:12px 24px; background: #4F46E5; color: #fff; text-decoration: none; border-radius: 6px; font-weight: bold;">
+                            Go to Dashboard
+                        </a>
+
+                        <p style="margin-top: 30px; font-size: 12px; color: #9ca3af;">
+                            If you have any questions, please contact your HR department.
+                        </p>
+                    </div>
+                </body>
+                </html>
+            """;
+
+            await SendEmailAsync(toEmail, "Welcome to ERP Platform – Your account details", body);
         }
     }
 }

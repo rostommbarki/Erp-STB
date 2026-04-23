@@ -13,7 +13,6 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
     {
         private readonly AppDbContext _db = db;
 
-        // ─── Tunisian Payroll Constants ───────────────────────────────────────────
         private const decimal CnssEmployeeRate = 0.0918m;   // 9.18%
         private const decimal CnssEmployerRate = 0.1657m;   // 16.57%
         private const decimal ProfessionalDeductionRate = 0.10m;

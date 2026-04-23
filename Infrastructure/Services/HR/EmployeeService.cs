@@ -249,7 +249,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<string> UploadPhotoAsync(int employeeId, IFormFile photo)
         {
             var user = await _db.Users.FindAsync(employeeId)
-                ?? throw new KeyNotFoundException($"Employee {employeeId} not found.");
+                ?? throw new KeyNotFoundException($"Employee not found.");
 
             var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "photos");
             Directory.CreateDirectory(uploadsDir);

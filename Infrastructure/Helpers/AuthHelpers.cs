@@ -6,11 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ERP_Platform_API.Infrastructure.Helpers
 {
-    public class AuthHelpers(AppDbContext db, IJwtService jwtService, IConfiguration config)
+    public class AuthHelpers(AppDbContext db, IJwtService jwtService, IConfiguration config, IHttpContextAccessor httpContextAccessor)
     {
         private readonly AppDbContext _db = db;
         private readonly IJwtService _jwtService = jwtService;
         private readonly IConfiguration _config = config;
+        private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
 
         // Function to Create a Refresh Token and Store it in DB
         public async Task<string> CreateAndStoreRefreshTokenAsync(int userId)
@@ -52,12 +53,10 @@ namespace ERP_Platform_API.Infrastructure.Helpers
         }
 
         // Function to Build Response Ojbect for Auth Methods
-        public static AuthResponseDTO BuildAuthResponse(User user, string accessToken, string refreshToken, string? message = null)
+        public static AuthResponseDTO BuildAuthResponse(User user, string? message = null)
         {
             return new AuthResponseDTO
             {
-                AccessToken = accessToken,
-                RefreshToken = refreshToken,
                 User = new UserDTO
                 {
                     Id = user.Id,
@@ -82,6 +81,31 @@ namespace ERP_Platform_API.Infrastructure.Helpers
             var expiresAt = DateTime.UtcNow.AddHours(1);
 
             return (rawToken, hashedToken, expiresAt);
+        }
+
+        public void SetAuthCookies(string accessToken, string refreshToken)
+        {
+            var context = _httpContextAccessor.HttpContext!;
+
+            var accessTokenOptions = new CookieOptions
+            {
+                HttpOnly = true,       // JS cannot access — XSS protection
+                Secure = true,         // HTTPS only
+                SameSite = SameSiteMode.Strict,
+                Expires = DateTime.UtcNow.AddMinutes(15)
+            };
+
+            var refreshTokenOptions = new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Strict,
+                Expires = DateTime.UtcNow.AddDays(7),
+                Path = "/api/auth"     // Refresh token cookie only sent to auth endpoints
+            };
+
+            context.Response.Cookies.Append("access_token", accessToken, accessTokenOptions);
+            context.Response.Cookies.Append("refresh_token", refreshToken, refreshTokenOptions);
         }
     }
 }

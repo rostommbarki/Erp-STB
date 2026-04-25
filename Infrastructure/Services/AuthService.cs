@@ -10,13 +10,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ERP_Platform_API.Infrastructure.Services
 {
-    public class AuthService(AppDbContext db, IJwtService jwtService, IConfiguration config, IEmailService emailService, ILogger<AuthService> logger) : IAuthService
+    public class AuthService(
+        AppDbContext db, 
+        IJwtService jwtService, 
+        IConfiguration config, 
+        IEmailService emailService, 
+        ILogger<AuthService> logger,
+        IHttpContextAccessor httpContextAccessor
+        ) : IAuthService
     {
         private readonly AppDbContext _db = db;
         private readonly IJwtService _jwtService = jwtService;
         private readonly IEmailService _emailService = emailService;
         private readonly ILogger<AuthService> _logger = logger;
-        private readonly AuthHelpers _authHelpers = new(db, jwtService, config);
+        private readonly AuthHelpers _authHelpers = new(db, jwtService, config, httpContextAccessor);
 
         // REGISTER
         public async Task<AuthResponseDTO> RegisterAsync(RegisterRequestDTO dto)
@@ -86,7 +93,7 @@ namespace ERP_Platform_API.Infrastructure.Services
                 .FirstAsync(u => u.Id == user.Id);
 
             // Success Response
-            return AuthHelpers.BuildAuthResponse(createdUser, null, null, "Account created successfully ! A verification email is sent to your inbox.");
+            return AuthHelpers.BuildAuthResponse(createdUser, "Account created successfully ! A verification email is sent to your inbox.");
         }
 
         // LOGIN
@@ -116,7 +123,9 @@ namespace ERP_Platform_API.Infrastructure.Services
             var accessToken = _jwtService.GenerateAccessToken(user);
             var refreshToken = await _authHelpers.CreateAndStoreRefreshTokenAsync(user.Id);
 
-            return AuthHelpers.BuildAuthResponse(user, accessToken, refreshToken);
+            _authHelpers.SetAuthCookies(accessToken, refreshToken);
+
+            return AuthHelpers.BuildAuthResponse(user);
         }
 
         // REFRESH TOKEN
@@ -150,7 +159,7 @@ namespace ERP_Platform_API.Infrastructure.Services
 
             await _db.SaveChangesAsync();
 
-            return AuthHelpers.BuildAuthResponse(storedToken.User, newAccessToken, newRefreshToken);
+            return AuthHelpers.BuildAuthResponse(storedToken.User);
         }
 
         // LOGOUT

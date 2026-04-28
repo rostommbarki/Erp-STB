@@ -4,6 +4,7 @@ using ERP_Platform_API.Application.Interfaces.HR;
 using ERP_Platform_API.Domain.Entities;
 using ERP_Platform_API.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Any;
 
 namespace ERP_Platform_API.Infrastructure.Services.HR
 {
@@ -81,6 +82,56 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 success = true,
                 total = children.Count,
                 data = children
+            };
+        }
+
+        // Update an employee child record
+        public async Task<object> UpdateEmployeeChildAsync(int childId, UpdateChildDTO dto)
+        {
+            // Validate birth date
+            if (dto.BirthDate >= DateOnly.FromDateTime(DateTime.UtcNow))
+                throw new ArgumentException("Birth date cannot be today or in the future.");
+
+            if (dto.BirthDate < DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-30)))
+                throw new ArgumentException("Birth date is not realistic.");
+
+            // Validate child type
+            if (!Enum.IsDefined(typeof(ChildType), dto.ChildTypeId))
+                throw new ArgumentException("Invalid child type.");
+
+            // find the child record
+            var child = await _db.Child.FindAsync(childId)
+                ?? throw new KeyNotFoundException("Child not found.");
+
+            // Apply updates only if values have changed
+            if (dto.UserId != null)
+            {
+                var exists = await _db.Users.AnyAsync(u => u.Id == dto.UserId);
+
+                if (!exists)
+                    throw new KeyNotFoundException("Employee not found.");
+
+                child.UserId = dto.UserId.Value;
+            }
+            child.Type = (ChildType)dto.ChildTypeId;
+            child.BirthDate = dto.BirthDate;
+            child.InCharge = dto.InCharge;
+            child.UpdatedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync();
+
+            return new
+            {
+                success = true,
+                message = "Child record updated successfully.",
+                data = new
+                {
+                    child.Id,
+                    child.UserId,
+                    Type = child.Type.ToString(),
+                    child.BirthDate,
+                    child.InCharge
+                }
             };
         }
     }

@@ -20,11 +20,19 @@ namespace ERP_Platform_API.API.Controllers.HR.Employee
             return CreatedAtAction(nameof(GetChildren), new { userId }, result);
         }
 
-        [HttpGet]
+        [HttpGet("all/{userId}")]
         public async Task<IActionResult> GetChildren(int userId)
         {
             var result = await _svc.GetEmployeeChildrenAsync(userId);
             return Ok(result);
+        }
+
+        [HttpPut("update/{ChildId:int}")]
+        public async Task<IActionResult> UpdateChild(int ChildId, [FromBody] UpdateChildDTO dto)
+        {
+            var result = await _svc.UpdateEmployeeChildAsync(ChildId, dto);
+            return Ok(result);
+
         }
     }
 }

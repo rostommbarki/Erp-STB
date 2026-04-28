@@ -6,5 +6,6 @@ namespace ERP_Platform_API.Application.Interfaces.HR
     {
         Task<object> AddEmployeeChildrenAsync(AddChildrenDTO dto);
         Task<object> GetEmployeeChildrenAsync(int userId);
+        Task<object> UpdateEmployeeChildAsync(int childId, UpdateChildDTO dto);
     }
 }

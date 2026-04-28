@@ -1,0 +1,10 @@
+using ERP_Platform_API.Application.DTOs.HR.Employee;
+
+namespace ERP_Platform_API.Application.Interfaces.HR
+{
+    public interface IEmployeeChildService
+    {
+        Task<object> AddEmployeeChildrenAsync(AddChildrenDTO dto);
+        Task<object> GetEmployeeChildrenAsync(int userId);
+    }
+}

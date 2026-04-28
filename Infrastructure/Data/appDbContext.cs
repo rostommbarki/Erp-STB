@@ -29,6 +29,8 @@ namespace ERP_Platform_API.Infrastructure.Data
         public DbSet<ERP_Platform_API.Domain.Entities.HR.Payslip> Payslips { get; set; }
         public DbSet<ERP_Platform_API.Domain.Entities.HR.EvaluationTemplate> EvaluationTemplates { get; set; }
         public DbSet<ERP_Platform_API.Domain.Entities.HR.EvaluationForm> EvaluationForms { get; set; }
+        public DbSet<CNSS> CNSS { get; set; }
+        public DbSet<Child> Child { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -148,6 +150,20 @@ namespace ERP_Platform_API.Infrastructure.Data
                 .WithMany(e => e.Subordinates)
                 .HasForeignKey(e => e.ManagerId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // Child Employee relationship
+            modelBuilder.Entity<Child>()
+                .HasOne(c => c.User)
+                .WithMany(u => u.Child)
+                .HasForeignKey(c => c.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // User CNSS relationship
+            modelBuilder.Entity<CNSS>()
+                .HasOne(c => c.User)
+                .WithOne(u => u.CNSS)
+                .HasForeignKey<CNSS>(c => c.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<User>()
                 .HasIndex(e => e.CIN).IsUnique();

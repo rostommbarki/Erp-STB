@@ -89,8 +89,8 @@ namespace ERP_Platform_API.Infrastructure.Helpers
 
             var accessTokenOptions = new CookieOptions
             {
-                HttpOnly = true,       // JS cannot access — XSS protection
-                Secure = true,         // HTTPS only
+                HttpOnly = true,
+                Secure = false,
                 SameSite = SameSiteMode.Strict,
                 Expires = DateTime.UtcNow.AddMinutes(15)
             };
@@ -98,10 +98,10 @@ namespace ERP_Platform_API.Infrastructure.Helpers
             var refreshTokenOptions = new CookieOptions
             {
                 HttpOnly = true,
-                Secure = true,
+                Secure = false,
                 SameSite = SameSiteMode.Strict,
                 Expires = DateTime.UtcNow.AddDays(7),
-                Path = "/api/auth"     // Refresh token cookie only sent to auth endpoints
+                Path = "/api/auth"
             };
 
             context.Response.Cookies.Append("access_token", accessToken, accessTokenOptions);

@@ -2,7 +2,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ERP_Platform_API.Domain.Entities
 {
-    [Index (nameof(Id), IsUnique = true)]
+    [Index(nameof(Email), IsUnique = true)]
+    [Index(nameof(CIN), IsUnique = true)]
     public class User : BaseEntity
     {
         public int Id { get; set; }
@@ -47,5 +48,7 @@ namespace ERP_Platform_API.Domain.Entities
         public ICollection<ERP_Platform_API.Domain.Entities.HR.AttendanceRecord> AttendanceRecords { get; set; } = new List<ERP_Platform_API.Domain.Entities.HR.AttendanceRecord>();
         public ICollection<ERP_Platform_API.Domain.Entities.HR.Payslip> Payslips { get; set; } = new List<ERP_Platform_API.Domain.Entities.HR.Payslip>();
         public ICollection<ERP_Platform_API.Domain.Entities.HR.EvaluationForm> EvaluationForms { get; set; } = new List<ERP_Platform_API.Domain.Entities.HR.EvaluationForm>();
+        public ICollection<Child> Child { get; set; } = new List<Child>();
+        public CNSS? CNSS { get; set; }
     }
 }

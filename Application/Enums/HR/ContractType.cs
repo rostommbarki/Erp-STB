@@ -5,6 +5,7 @@ namespace ERP_Platform_API.Application.Enums.HR
         CDI = 1,
         CDD = 2,
         Stage = 3,
-        Freelance = 4
+        Freelance = 4,
+        SIVP = 5
     }
 }

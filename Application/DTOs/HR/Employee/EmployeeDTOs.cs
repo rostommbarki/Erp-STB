@@ -4,8 +4,8 @@ namespace ERP_Platform_API.Application.DTOs.HR.Employee
 {
     public class EmployeeCreateDTO
     {
-        public int? UserId { get; set; } // Optional: to link existing user
-        public int? RoleId { get; set; } // Optional: defaults to Employee (3)
+        public int? UserId { get; set; }
+        public int? RoleId { get; set; } // default to Employee
         public string? Email { get; set; } // Required if UserId is null
         public string? Password { get; set; } // Required if UserId is null
         public required string FirstName { get; set; }

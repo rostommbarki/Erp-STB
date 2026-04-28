@@ -22,6 +22,78 @@ namespace ERP_Platform_API.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.CNSS", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EmployerRegistrationNumber")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SocialSecurityNumber")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployerRegistrationNumber")
+                        .IsUnique();
+
+                    b.HasIndex("SocialSecurityNumber")
+                        .IsUnique();
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("CNSS");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Child", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("BirthDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("InCharge")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Child");
+                });
+
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.EmailVerification", b =>
                 {
                     b.Property<int>("Id")
@@ -909,9 +981,6 @@ namespace ERP_Platform_API.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.HasIndex("Id")
-                        .IsUnique();
-
                     b.HasIndex("ManagerId");
 
                     b.HasIndex("RoleId");
@@ -932,6 +1001,28 @@ namespace ERP_Platform_API.Migrations
                             RoleId = 1,
                             UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.CNSS", b =>
+                {
+                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "User")
+                        .WithOne("CNSS")
+                        .HasForeignKey("ERP_Platform_API.Domain.Entities.CNSS", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Child", b =>
+                {
+                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "User")
+                        .WithMany("Child")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.EmailVerification", b =>
@@ -1192,6 +1283,10 @@ namespace ERP_Platform_API.Migrations
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.User", b =>
                 {
                     b.Navigation("AttendanceRecords");
+
+                    b.Navigation("CNSS");
+
+                    b.Navigation("Child");
 
                     b.Navigation("EmailVerifications");
 

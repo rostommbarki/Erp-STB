@@ -3,6 +3,7 @@ using ERP_Platform_API.Application.Enums.HR;
 using ERP_Platform_API.Application.Interfaces.HR;
 using ERP_Platform_API.Domain.Entities;
 using ERP_Platform_API.Infrastructure.Data;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Any;
 
@@ -15,6 +16,21 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         // Create a new child for an employee
         public async Task<object> AddEmployeeChildrenAsync(AddChildrenDTO dto)
         {
+            // Check employee exists
+            var employee = await _db.Users
+                .Include(u => u.Child)
+                .FirstOrDefaultAsync(u => u.Id == dto.UserId)
+                ?? throw new KeyNotFoundException("Employee not found.");
+
+            // Child Count
+            int childCount = employee.Child.Count;
+
+            // Limit children number to 4
+            if(childCount >= 4)
+            {
+                throw new BadHttpRequestException("Employee cannot have more than 4 children");
+            }
+
             if (dto.BirthDate >= DateOnly.FromDateTime(DateTime.UtcNow))
                 throw new ArgumentException("Birth date cannot be today or in the future.");
 
@@ -23,10 +39,6 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             if (!Enum.IsDefined(typeof(ChildType), dto.ChildTypeId))
                 throw new ArgumentException("Invalid child type.");
-
-            // Check employee exists
-            var employee = await _db.Users.FindAsync(dto.UserId)
-                ?? throw new KeyNotFoundException("Employee not found.");
 
             // Build child record
             var child = new Child

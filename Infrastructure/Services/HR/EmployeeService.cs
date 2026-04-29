@@ -28,7 +28,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             if (dto.UserId.HasValue)
             {
                 user = await _db.Users.FindAsync(dto.UserId.Value)
-                    ?? throw new KeyNotFoundException($"User {dto.UserId.Value} not found.");
+                    ?? throw new KeyNotFoundException($"Employee not found.");
             }
             else
             {

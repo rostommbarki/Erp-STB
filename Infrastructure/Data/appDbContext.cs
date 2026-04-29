@@ -166,7 +166,8 @@ namespace ERP_Platform_API.Infrastructure.Data
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<User>()
-                .HasIndex(e => e.CIN).IsUnique();
+                .HasIndex(e => e.CIN)
+                .IsUnique();
 
             modelBuilder.Entity<User>()
                 .Property(e => e.BaseSalary).HasPrecision(18, 3);

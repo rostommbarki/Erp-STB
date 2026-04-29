@@ -1,5 +1,6 @@
 using ERP_Platform_API.Application.DTOs.HR.Payroll;
 using ERP_Platform_API.Application.Interfaces.HR;
+using ERP_Platform_API.Application.Interfaces.Payroll;
 using ERP_Platform_API.Domain.Entities.HR;
 using ERP_Platform_API.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -9,11 +10,19 @@ using QuestPDF.Infrastructure;
 
 namespace ERP_Platform_API.Infrastructure.Services.HR
 {
-    public class PayrollService(AppDbContext db) : IPayrollService
+    public class PayrollService(
+        AppDbContext db,
+        ICnssCalculator cnss,
+        IIrppCalculator irpp,
+        IFamilyDeductionCalculator family
+        ) : IPayrollService
     {
         private readonly AppDbContext _db = db;
+        private readonly ICnssCalculator _cnss = cnss;
+        private readonly IIrppCalculator _irpp = irpp;
+        private readonly IFamilyDeductionCalculator _family = family;
 
-        private const decimal CnssEmployeeRate = 0.0918m;   // 9.18%
+        private const decimal CnssEmployeeRate = 0.0968m;   // 9.68%
         private const decimal CnssEmployerRate = 0.1657m;   // 16.57%
         private const decimal ProfessionalDeductionRate = 0.10m;
         private const decimal ProfessionalDeductionCap = 2000m; // TND/year → /12 monthly
@@ -22,58 +31,76 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var employee = await _db.Users
                 .Include(e => e.Department)
+                .Include(e => e.Child)
                 .FirstOrDefaultAsync(e => e.Id == dto.EmployeeId)
-                ?? throw new KeyNotFoundException($"Employee {dto.EmployeeId} not found.");
+                ?? throw new KeyNotFoundException("Employee not found.");
 
-            // Get attendance for the month
-            var records = await _db.AttendanceRecords
+            // Attendance 
+            var attendanceRecords = await _db.AttendanceRecords
                 .Where(a => a.UserId == dto.EmployeeId
-                         && a.Date.Year == dto.Year
-                         && a.Date.Month == dto.Month)
+                        && a.Date.Year == dto.Year
+                        && a.Date.Month == dto.Month)
                 .ToListAsync();
 
-            var workingDaysInMonth = GetWorkingDaysInMonth(dto.Year, dto.Month);
-            var daysPresent = records.Count;
-            var daysAbsent = workingDaysInMonth - daysPresent;
-            var overtimeMinutes = records.Sum(r => r.OvertimeMinutes);
-            var overtimeHours = overtimeMinutes / 60;
+            var workingDays = GetWorkingDaysInMonth(dto.Year, dto.Month);
 
-            // Daily rate
-            var dailyRate = (employee.BaseSalary ?? 0m) / workingDaysInMonth;
+            if (workingDays == 0)
+                throw new InvalidOperationException("No working days in month.");
+
+            var daysPresent = attendanceRecords.Count;
+            var daysAbsent = workingDays - daysPresent;
+
+            var overtimeMinutes = attendanceRecords.Sum(r => r.OvertimeMinutes);
+            var overtimeHours = overtimeMinutes / 60m;
+
+            // Salary Base Calculations
+            var baseSalary = employee.BaseSalary ?? 0m;
+
+            var dailyRate = baseSalary / workingDays;
             var absenceDeduction = dailyRate * daysAbsent;
 
-            // Overtime pay: 125% for first 8h weekly, we simplify to 125% daily rate per hour
-            var hourlyRate = (employee.BaseSalary ?? 0m) / (workingDaysInMonth * 8);
-            var overtimePay = dto.ManualOvertimePay ?? (hourlyRate * (decimal)overtimeHours * 1.25m);
+            var hourlyRate = baseSalary / (workingDays * 8);
+            var overtimePay = dto.ManualOvertimePay 
+                ?? (hourlyRate * (decimal)overtimeHours * 1.25m);
 
-            var grossSalary = (employee.BaseSalary ?? 0m) - absenceDeduction + overtimePay;
+            var grossSalary = baseSalary - absenceDeduction + overtimePay;
 
             // CNSS
-            var cnssEmployee = Math.Round(grossSalary * CnssEmployeeRate, 3);
-            var cnssEmployer = Math.Round(grossSalary * CnssEmployerRate, 3);
+            var (cnssEmployee, cnssEmployer) = _cnss.Calculate(grossSalary);
 
-            // Professional deduction (monthly cap = 2000/12 TND)
-            var profDeductionMonthly = Math.Min(grossSalary * ProfessionalDeductionRate, ProfessionalDeductionCap / 12);
+            // Professional deduction
+            var profDeduction = Math.Min(
+                grossSalary * ProfessionalDeductionRate,
+                ProfessionalDeductionCap / 12
+            );
 
             // Taxable income
-            var taxableIncome = grossSalary - cnssEmployee - profDeductionMonthly;
+            var taxableMonthly = grossSalary - cnssEmployee - profDeduction;
 
-            // IRPP (monthly brackets — annual brackets / 12)
-            var irpp = CalculateMonthlyIrpp(taxableIncome);
+            // Family deductions
+            var annualFamilyDeduction = _family.CalculateAnnualDeduction(employee);
 
+            // IRPP (via calculator)
+            var irpp = _irpp.CalculateMonthly(taxableMonthly, annualFamilyDeduction);
+
+            // Net salary
             var otherDeductions = dto.ManualOtherDeductions ?? 0m;
+
             var netSalary = grossSalary - cnssEmployee - irpp - otherDeductions;
 
-            // Upsert payslip
+            // Persist (Upsert)
             var existing = await _db.Payslips
                 .FirstOrDefaultAsync(p => p.UserId == dto.EmployeeId
-                                       && p.Month == dto.Month
-                                       && p.Year == dto.Year);
+                                    && p.Month == dto.Month
+                                    && p.Year == dto.Year);
 
             if (existing != null)
             {
-                UpdatePayslip(existing, grossSalary, (employee.BaseSalary ?? 0m), absenceDeduction, overtimePay,
-                    cnssEmployee, cnssEmployer, irpp, otherDeductions, netSalary,
+                UpdatePayslip(existing,
+                    grossSalary, baseSalary,
+                    absenceDeduction, overtimePay,
+                    cnssEmployee, cnssEmployer,
+                    irpp, otherDeductions, netSalary,
                     daysPresent, daysAbsent, overtimeHours);
             }
             else
@@ -83,7 +110,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                     UserId = dto.EmployeeId,
                     Month = dto.Month,
                     Year = dto.Year,
-                    BaseSalary = (employee.BaseSalary ?? 0m),
+                    BaseSalary = baseSalary,
                     AbsenceDeduction = Math.Round(absenceDeduction, 3),
                     OvertimePay = Math.Round(overtimePay, 3),
                     GrossSalary = Math.Round(grossSalary, 3),
@@ -99,6 +126,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
+
                 _db.Payslips.Add(payslip);
             }
 
@@ -106,11 +134,12 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             var saved = await _db.Payslips
                 .Include(p => p.User).ThenInclude(e => e.Department)
-                .FirstAsync(p => p.UserId == dto.EmployeeId && p.Month == dto.Month && p.Year == dto.Year);
+                .FirstAsync(p => p.UserId == dto.EmployeeId
+                            && p.Month == dto.Month
+                            && p.Year == dto.Year);
 
             return MapPayslipToDTO(saved);
         }
-
         public async Task<PayslipResponseDTO> GetPayslipByIdAsync(int id)
         {
             var payslip = await _db.Payslips
@@ -290,37 +319,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return pdfBytes;
         }
 
-        // ─── Tunisian IRPP Monthly Calculation ───────────────────────────────────
-
-        /// <summary>
-        /// Calculates monthly IRPP based on annualized taxable income.
-        /// Brackets (Code IRPP 2024):
-        ///   0%   for income ≤ 5,000 TND/year
-        ///   15%  for income 5,001 – 20,000 TND/year
-        ///   25%  for income 20,001 – 30,000 TND/year
-        ///   30%  for income 30,001 – 50,000 TND/year
-        ///   35%  for income > 50,000 TND/year
-        /// </summary>
-        private static decimal CalculateMonthlyIrpp(decimal monthlyTaxableIncome)
-        {
-            var annualIncome = monthlyTaxableIncome * 12;
-            decimal annualIrpp = 0;
-
-            if (annualIncome <= 5000)
-                annualIrpp = 0;
-            else if (annualIncome <= 20000)
-                annualIrpp = (annualIncome - 5000) * 0.15m;
-            else if (annualIncome <= 30000)
-                annualIrpp = (15000 * 0.15m) + ((annualIncome - 20000) * 0.25m);
-            else if (annualIncome <= 50000)
-                annualIrpp = (15000 * 0.15m) + (10000 * 0.25m) + ((annualIncome - 30000) * 0.30m);
-            else
-                annualIrpp = (15000 * 0.15m) + (10000 * 0.25m) + (20000 * 0.30m) + ((annualIncome - 50000) * 0.35m);
-
-            return Math.Round(annualIrpp / 12, 3);
-        }
-
-        // ─── Private helpers ─────────────────────────────────────────────────────
+        // Private helpers
 
         private static int GetWorkingDaysInMonth(int year, int month)
         {
@@ -339,7 +338,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
         private static void UpdatePayslip(Payslip p, decimal gross, decimal baseSalary,
             decimal absDeduction, decimal overtimePay, decimal cnssEmp, decimal cnssEmpr,
-            decimal irpp, decimal otherDed, decimal net, int workedDays, int absentDays, int overtimeHours)
+            decimal irpp, decimal otherDed, decimal net, 
+            int workedDays, int absentDays, decimal overtimeHours)
         {
             p.GrossSalary = Math.Round(gross, 3);
             p.BaseSalary = baseSalary;

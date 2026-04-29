@@ -27,7 +27,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             {
                 UserId = dto.UserId,
                 SocialSecurityNumber = dto.SocialSecurityNumber,
-                EmployerRegistrationNumber = dto.EmployerRegistrationNumber ?? null,
+                EmployerRegistrationNumber = dto.EmployerRegistrationNumber,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -49,9 +49,9 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         }
 
         // Update a CNSS details
-        public async Task<object> UpdateCnssDetailsAsync(UpdateCnssDetailsDTO dto)
+        public async Task<object> UpdateCnssDetailsAsync(int CnssId, UpdateCnssDetailsDTO dto)
         {
-            var cnss = await _db.CNSS.FindAsync(dto.Id)
+            var cnss = await _db.CNSS.FindAsync(CnssId)
                 ?? throw new KeyNotFoundException("CNSS details not found");
 
             cnss.SocialSecurityNumber = dto.SocialSecurityNumber;

@@ -25,7 +25,7 @@ namespace ERP_Platform_API.Domain.Entities.HR
         // Attendance summary snapshot
         public int WorkedDays { get; set; }
         public int AbsentDays { get; set; }
-        public int OvertimeHours { get; set; }
+        public decimal OvertimeHours { get; set; }
 
         public string? PdfFilePath { get; set; }
         public bool IsGenerated { get; set; } = false;

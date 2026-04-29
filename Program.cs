@@ -14,6 +14,8 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using ERP_Platform_API.Domain.Entities;
 using ERP_Platform_API.Application.Enums;
+using ERP_Platform_API.Application.Interfaces.Payroll;
+using ERP_Platform_API.Infrastructure.Helpers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -84,9 +86,13 @@ builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 builder.Services.AddScoped<IAgencyService, AgencyService>();
 builder.Services.AddScoped<ILeaveService, LeaveService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddScoped<ICnssCalculator, CnssCalculator>();
+builder.Services.AddScoped<IIrppCalculator, IrppCalculator>();
+builder.Services.AddScoped<IFamilyDeductionCalculator, FamilyDeductionCalculator>();
 builder.Services.AddScoped<IPayrollService, PayrollService>();
 builder.Services.AddScoped<IEvaluationService, EvaluationService>();
 builder.Services.AddScoped<IEmployeeChildService, EmployeeChildService>();
+builder.Services.AddScoped<ICnssService, CnssService>();
 
 // IHttpContextAccessor (needed by EmployeeService for photo URL building)
 builder.Services.AddHttpContextAccessor();

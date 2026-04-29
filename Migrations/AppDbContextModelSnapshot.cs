@@ -34,7 +34,6 @@ namespace ERP_Platform_API.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("EmployerRegistrationNumber")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("SocialSecurityNumber")
@@ -641,8 +640,8 @@ namespace ERP_Platform_API.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
 
-                    b.Property<int>("OvertimeHours")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("OvertimeHours")
+                        .HasColumnType("numeric");
 
                     b.Property<decimal>("OvertimePay")
                         .HasPrecision(18, 3)
@@ -943,6 +942,9 @@ namespace ERP_Platform_API.Migrations
                     b.Property<bool>("IsApproved")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsHeadOfFamily")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasColumnType("text");
@@ -996,6 +998,7 @@ namespace ERP_Platform_API.Migrations
                             EmailVerifiedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             FirstName = "Admin",
                             IsApproved = true,
+                            IsHeadOfFamily = false,
                             LastName = "SuperAdmin",
                             Password = "$2a$11$KkVf2mXk2Mv.8E.IfK54b.xW3P26E/iCqU7lOItF8bI7Wn1Bq23Gq",
                             RoleId = 1,

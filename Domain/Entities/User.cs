@@ -1,3 +1,5 @@
+using ERP_Platform_API.Application.Enums.HR;
+using ERP_Platform_API.Domain.Entities.HR;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP_Platform_API.Domain.Entities
@@ -27,27 +29,28 @@ namespace ERP_Platform_API.Domain.Entities
         public string? Phone { get; set; }
         public string? Address { get; set; }
         public DateTime? HireDate { get; set; }
-        public ERP_Platform_API.Application.Enums.HR.ContractType? ContractType { get; set; }
+        public ContractType? ContractType { get; set; }
         public DateTime? ContractEndDate { get; set; }
         public decimal? BaseSalary { get; set; }
         public string? Category { get; set; }
         public string? PositionTitle { get; set; }
         public int? DepartmentId { get; set; }
-        public ERP_Platform_API.Domain.Entities.HR.Department? Department { get; set; }
+        public Department? Department { get; set; }
         public int? AgencyId { get; set; }
-        public ERP_Platform_API.Domain.Entities.HR.Agency? Agency { get; set; }
+        public Agency? Agency { get; set; }
         public int? ManagerId { get; set; }
         public User? Manager { get; set; }
         public string? PhotoPath { get; set; }
+        public Boolean IsHeadOfFamily { get; set; } = false;
 
         // Navigation for HR
         public ICollection<User> Subordinates { get; set; } = new List<User>();
-        public ICollection<ERP_Platform_API.Domain.Entities.HR.EmployeeHistory> Histories { get; set; } = new List<ERP_Platform_API.Domain.Entities.HR.EmployeeHistory>();
-        public ICollection<ERP_Platform_API.Domain.Entities.HR.LeaveBalance> LeaveBalances { get; set; } = new List<ERP_Platform_API.Domain.Entities.HR.LeaveBalance>();
-        public ICollection<ERP_Platform_API.Domain.Entities.HR.LeaveRequest> LeaveRequests { get; set; } = new List<ERP_Platform_API.Domain.Entities.HR.LeaveRequest>();
-        public ICollection<ERP_Platform_API.Domain.Entities.HR.AttendanceRecord> AttendanceRecords { get; set; } = new List<ERP_Platform_API.Domain.Entities.HR.AttendanceRecord>();
-        public ICollection<ERP_Platform_API.Domain.Entities.HR.Payslip> Payslips { get; set; } = new List<ERP_Platform_API.Domain.Entities.HR.Payslip>();
-        public ICollection<ERP_Platform_API.Domain.Entities.HR.EvaluationForm> EvaluationForms { get; set; } = new List<ERP_Platform_API.Domain.Entities.HR.EvaluationForm>();
+        public ICollection<EmployeeHistory> Histories { get; set; } = new List<EmployeeHistory>();
+        public ICollection<LeaveBalance> LeaveBalances { get; set; } = new List<LeaveBalance>();
+        public ICollection<LeaveRequest> LeaveRequests { get; set; } = new List<LeaveRequest>();
+        public ICollection<AttendanceRecord> AttendanceRecords { get; set; } = new List<AttendanceRecord>();
+        public ICollection<Payslip> Payslips { get; set; } = new List<Payslip>();
+        public ICollection<EvaluationForm> EvaluationForms { get; set; } = new List<EvaluationForm>();
         public ICollection<Child> Child { get; set; } = new List<Child>();
         public CNSS? CNSS { get; set; }
     }

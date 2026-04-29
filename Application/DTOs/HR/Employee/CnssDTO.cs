@@ -9,7 +9,6 @@ namespace ERP_Platform_API.Application.DTOs.HR.Employee
 
     public class UpdateCnssDetailsDTO
     {
-        public int Id { get; set; }
         public string SocialSecurityNumber { get; set; } = string.Empty;
         public string? EmployerRegistrationNumber { get; set; }
     }

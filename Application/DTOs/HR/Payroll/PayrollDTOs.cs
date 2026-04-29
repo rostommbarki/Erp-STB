@@ -37,7 +37,7 @@ namespace ERP_Platform_API.Application.DTOs.HR.Payroll
         // Attendance snapshot
         public int WorkedDays { get; set; }
         public int AbsentDays { get; set; }
-        public int OvertimeHours { get; set; }
+        public decimal OvertimeHours { get; set; }
 
         public bool IsGenerated { get; set; }
         public string? PdfUrl { get; set; }

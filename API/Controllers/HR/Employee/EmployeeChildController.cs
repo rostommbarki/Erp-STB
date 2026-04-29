@@ -18,7 +18,7 @@ namespace ERP_Platform_API.API.Controllers.HR.Employee
         {
             var result = await _svc.AddEmployeeChildrenAsync(dto);
             var userId = dto.UserId;
-            return CreatedAtAction(nameof(GetChildren), new { userId }, result);
+            return CreatedAtAction(nameof(AddChild), new { userId }, result);
         }
 
         [HttpGet("all/{userId}")]

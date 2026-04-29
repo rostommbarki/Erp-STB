@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP_Platform_API.API.Controllers.HR.Employee
 {
-    [Route("api/[controller]")]
+    [Route("api/employee/cnss")]
     [ApiController]
     [Authorize]
     public class CnssController(ICnssService cnssService) : ControllerBase
@@ -17,13 +17,13 @@ namespace ERP_Platform_API.API.Controllers.HR.Employee
         public async Task<IActionResult> AddCnssDetails(AddCnssDetailsDTO dto)
         {
             var result = await _svc.AddCnssDetailsAsync(dto);
-            return Ok(result);
+            return CreatedAtAction(nameof(AddCnssDetails), result);
         }
 
-        [HttpPut("update")]
-        public async Task<IActionResult> UpdateCnssDetails([FromBody] UpdateCnssDetailsDTO dto)
+        [HttpPut("{CnssId:int}")]
+        public async Task<IActionResult> UpdateCnssDetails(int CnssId, [FromBody] UpdateCnssDetailsDTO dto)
         {
-            var result = await _svc.UpdateCnssDetailsAsync(dto);
+            var result = await _svc.UpdateCnssDetailsAsync(CnssId, dto);
             return Ok(result);
         }
 

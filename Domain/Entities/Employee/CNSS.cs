@@ -10,7 +10,7 @@ namespace ERP_Platform_API.Domain.Entities
         public int Id { get; set; }
         public int UserId { get; set; }
         public string SocialSecurityNumber { get; set; } = null!;
-        public string EmployerRegistrationNumber { get; set; } = null!;
+        public string? EmployerRegistrationNumber { get; set; } = null!;
 
         // Navigation properties
         public User User { get; set; } = null!;

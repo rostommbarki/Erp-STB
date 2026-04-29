@@ -85,7 +85,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
-        // Update an employee child record
+        // Update a child record
         public async Task<object> UpdateEmployeeChildAsync(int childId, UpdateChildDTO dto)
         {
             // Validate birth date
@@ -132,6 +132,22 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                     child.BirthDate,
                     child.InCharge
                 }
+            };
+        }
+
+        // Delete a Child record method
+        public async Task<object> DeleteEmployeeChildAsync(int ChildId)
+        {
+            var childToDelete = await _db.Child.FindAsync(ChildId)
+                ?? throw new KeyNotFoundException("Child to delete not found");
+
+            _db.Child.Remove(childToDelete);
+            await _db.SaveChangesAsync();
+
+            return new
+            {
+                success = true,
+                message = "Child deleted successfully !",
             };
         }
     }

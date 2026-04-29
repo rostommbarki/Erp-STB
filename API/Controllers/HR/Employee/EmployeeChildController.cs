@@ -1,5 +1,6 @@
 using ERP_Platform_API.Application.DTOs.HR.Employee;
 using ERP_Platform_API.Application.Interfaces.HR;
+using ERP_Platform_API.Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -33,6 +34,13 @@ namespace ERP_Platform_API.API.Controllers.HR.Employee
             var result = await _svc.UpdateEmployeeChildAsync(ChildId, dto);
             return Ok(result);
 
+        }
+
+        [HttpDelete("delete/{ChildId:int}")]
+        public async Task<IActionResult> DeleteChild(int ChildId)
+        {
+            var result = await _svc.DeleteEmployeeChildAsync(ChildId);
+            return Ok(result);
         }
     }
 }

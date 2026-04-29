@@ -1,0 +1,91 @@
+using ERP_Platform_API.Application.DTOs.HR.Employee;
+using ERP_Platform_API.Application.Interfaces.HR;
+using ERP_Platform_API.Domain.Entities;
+using ERP_Platform_API.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace ERP_Platform_API.Infrastructure.Services.HR
+{
+    public class CnssService(
+        AppDbContext db
+    ) : ICnssService
+    {
+        private readonly AppDbContext _db = db;
+
+        // Add CNSS details to an employee
+        public async Task<object> AddCnssDetailsAsync(AddCnssDetailsDTO dto)
+        {
+            var employee = await _db.Users.FindAsync(dto.UserId) 
+                ?? throw new KeyNotFoundException("Employee not found");
+
+            var existing = await _db.CNSS.FirstOrDefaultAsync(c => c.UserId == dto.UserId);
+
+            if (existing != null)
+                throw new Exception("CNSS details already exist for this employee.");
+
+            var newCnssDetails = new CNSS
+            {
+                UserId = dto.UserId,
+                SocialSecurityNumber = dto.SocialSecurityNumber,
+                EmployerRegistrationNumber = dto.EmployerRegistrationNumber ?? null,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            _db.CNSS.Add(newCnssDetails);
+            await _db.SaveChangesAsync();
+
+            // Success response
+            return new
+            {
+                success = true,
+                message = "CNSS details added successfully !",
+                data = new
+                {
+                    Id = newCnssDetails.Id,
+                    EmployeeId = newCnssDetails.UserId
+                }
+            };
+        }
+
+        // Update a CNSS details
+        public async Task<object> UpdateCnssDetailsAsync(UpdateCnssDetailsDTO dto)
+        {
+            var cnss = await _db.CNSS.FindAsync(dto.Id)
+                ?? throw new KeyNotFoundException("CNSS details not found");
+
+            cnss.SocialSecurityNumber = dto.SocialSecurityNumber;
+            cnss.EmployerRegistrationNumber = dto.EmployerRegistrationNumber;
+            cnss.UpdatedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync();
+
+            return new
+            {
+                success = true,
+                message = "CNSS details updated successfully!",
+                data = new
+                {
+                    cnss.Id,
+                    cnss.UserId
+                }
+            };
+        }
+
+        // Delete CNSS details
+        public async Task<object> DeleteCnssDetailsAsync(int id)
+        {
+            var cnss = await _db.CNSS.FindAsync(id)
+                ?? throw new KeyNotFoundException("CNSS details not found");
+
+            _db.CNSS.Remove(cnss);
+            await _db.SaveChangesAsync();
+
+            return new
+            {
+                success = true,
+                message = "CNSS details deleted successfully!"
+            };
+        }
+    }
+}

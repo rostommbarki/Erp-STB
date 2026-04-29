@@ -15,6 +15,7 @@ namespace ERP_Platform_API.Application.DTOs.HR.Employee
         public Gender Gender { get; set; }
         public string? Phone { get; set; }
         public string? Address { get; set; }
+        public Boolean IsHeadOfFamily { get; set; }
         public DateOnly HireDate { get; set; }
         public ContractType ContractType { get; set; }
         public DateOnly? ContractEndDate { get; set; }
@@ -31,6 +32,7 @@ namespace ERP_Platform_API.Application.DTOs.HR.Employee
         public int? RoleId { get; set; }
         public string? Phone { get; set; }
         public string? Address { get; set; }
+        public Boolean IsHeadOfFamily { get; set; }
         public ContractType? ContractType { get; set; }
         public DateOnly? ContractEndDate { get; set; }
         public decimal? BaseSalary { get; set; }

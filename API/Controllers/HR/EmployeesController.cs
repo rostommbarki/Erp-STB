@@ -48,7 +48,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> UploadPhoto(int id, IFormFile photo)
         {
             var url = await _svc.UploadPhotoAsync(id, photo);
-            return Ok(new { photoUrl = url });
+            return CreatedAtAction(nameof(UploadPhoto), new { photoUrl = url });
         }
 
         /// <summary>Get interactive navigable org chart</summary>
@@ -66,7 +66,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> AddHistory(int id, [FromBody] EmployeeHistoryCreateDTO dto)
         {
             await _svc.AddHistoryAsync(id, dto);
-            return Ok(new { message = "History entry added." });
+            return CreatedAtAction(nameof(AddHistory), new { message = "History entry added." });
         }
     }
 }

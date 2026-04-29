@@ -92,6 +92,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             user.Gender = dto.Gender.ToString();
             user.Phone = dto.Phone;
             user.Address = dto.Address;
+            user.IsHeadOfFamily = dto.IsHeadOfFamily;
             user.HireDate = DateTime.SpecifyKind(dto.HireDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
             user.ContractType = dto.ContractType;
             user.ContractEndDate = dto.ContractEndDate.HasValue 
@@ -128,7 +129,6 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
         public async Task<EmployeeResponseDTO> UpdateEmployeeAsync(int id, EmployeeUpdateDTO dto)
         {
-            // Here 'id' is 'userId'
             var user = await _db.Users.FindAsync(id)
                 ?? throw new KeyNotFoundException($"Employee/User {id} not found.");
 
@@ -208,6 +208,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             if (dto.BaseSalary.HasValue) user.BaseSalary = dto.BaseSalary.Value;
             if (dto.Category != null) user.Category = dto.Category;
             if (dto.PositionTitle != null) user.PositionTitle = dto.PositionTitle;
+            user.IsHeadOfFamily = dto.IsHeadOfFamily;
             
             await _db.SaveChangesAsync();
             return await MapToResponseAsync(id);

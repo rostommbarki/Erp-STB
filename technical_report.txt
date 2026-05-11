@@ -30,11 +30,179 @@ The platform handles sensitive employee data and automates critical HR processes
 **Tree Summary**:
 ```
 /erp-platform-api
-  ├── API/
-  ├── Application/
-  ├── Domain/
-  ├── Infrastructure/
-  └── Properties/
+├── API/
+│   ├── Controllers/
+│   │   ├── AuthController.cs
+│   │   └── HR/
+│   │       ├── AttendanceController.cs
+│   │       ├── DepartmentAgencyController.cs
+│   │       ├── Employee/
+│   │       │   ├── CnssController.cs
+│   │       │   ├── EmployeeChildController.cs
+│   │       │   └── EmployeesController.cs
+│   │       ├── EvaluationsController.cs
+│   │       ├── LeavesController.cs
+│   │       ├── PayrollController.cs
+│   │       └── SelfServiceController.cs
+│   ├── Middlewares/
+│   │   └── GlobalExceptionHandler.cs
+│   └── Validators/
+│       ├── LoginRequestValidator.cs
+│       └── RegisterRequestValidator.cs
+├── Application/
+│   ├── DTOs/
+│   │   ├── Auth/
+│   │   │   ├── AuthResponseDTO.cs
+│   │   │   ├── LoginRequestDTO.cs
+│   │   │   ├── RefreshTokenRequestDTO.cs
+│   │   │   ├── RegisterRequestDTO.cs
+│   │   │   ├── RequestPasswordResetDTO.cs
+│   │   │   ├── ResendVerificationDTO.cs
+│   │   │   └── ResetPasswordRequestDTO.cs
+│   │   └── HR/
+│   │       ├── Agency/
+│   │       │   └── AgencyDTOs.cs
+│   │       ├── Attendance/
+│   │       │   └── AttendanceDTOs.cs
+│   │       ├── Department/
+│   │       │   └── DepartmentDTOs.cs
+│   │       ├── Employee/
+│   │       │   ├── ChildrenDTO.cs
+│   │       │   ├── CnssDTO.cs
+│   │       │   └── EmployeeDTOs.cs
+│   │       ├── Evaluation/
+│   │       │   └── EvaluationDTOs.cs
+│   │       ├── Leave/
+│   │       │   └── LeaveDTOs.cs
+│   │       └── Payroll/
+│   │           └── PayrollDTOs.cs
+│   ├── Enums/
+│   │   ├── HR/
+│   │   │   ├── ContractType.cs
+│   │   │   ├── Employee/
+│   │   │   │   └── ChildType.cs
+│   │   │   ├── EmployeeHistoryType.cs
+│   │   │   ├── EvaluationStep.cs
+│   │   │   ├── Gender.cs
+│   │   │   └── LeaveStatus.cs
+│   │   └── UserRole.cs
+│   └── Interfaces/
+│       ├── HR/
+│       │   ├── IAttendanceService.cs
+│       │   ├── ICnssService.cs
+│       │   ├── IDepartmentAgencyService.cs
+│       │   ├── IEmployeeChildService.cs
+│       │   ├── IEmployeeService.cs
+│       │   ├── IEvaluationService.cs
+│       │   ├── ILeaveService.cs
+│       │   └── IPayrollService.cs
+│       ├── IAuthService.cs
+│       ├── IEmailService.cs
+│       ├── IJwtService.cs
+│       └── Payroll/
+│           ├── ICnssCalculator.cs
+│           ├── IFamilyDeductionCalculator.cs
+│           └── IIrppCalculator.cs
+├── Domain/
+│   └── Entities/
+│       ├── BaseEntity.cs
+│       ├── EmailVerification.cs
+│       ├── Employee/
+│       │   ├── Child.cs
+│       │   └── CNSS.cs
+│       ├── HR/
+│       │   ├── Agency.cs
+│       │   ├── AttendanceRecord.cs
+│       │   ├── Department.cs
+│       │   ├── EmployeeHistory.cs
+│       │   ├── EvaluationForm.cs
+│       │   ├── EvaluationTemplate.cs
+│       │   ├── LeaveBalance.cs
+│       │   ├── LeaveRequest.cs
+│       │   ├── LeaveType.cs
+│       │   └── Payslip.cs
+│       ├── PasswordReset.cs
+│       ├── Permission.cs
+│       ├── RefreshToken.cs
+│       ├── Role.cs
+│       ├── RolePermission.cs
+│       └── User.cs
+├── Infrastructure/
+│   ├── Data/
+│   │   └── appDbContext.cs
+│   ├── Helpers/
+│   │   ├── AuthHelpers.cs
+│   │   ├── CnssCalculator.cs
+│   │   ├── FamilyDeductionCalculator.cs
+│   │   └── IrppCalculator.cs
+│   ├── Migrations/
+│   │   ├── 20260419153508_FixUserDeleteCascade.cs
+│   │   ├── 20260419153508_FixUserDeleteCascade.Designer.cs
+│   │   ├── 20260421133437_restoreDB.cs
+│   │   ├── 20260421133437_restoreDB.Designer.cs
+│   │   ├── 20260428161356_cnss-child-models.cs
+│   │   ├── 20260428161356_cnss-child-models.Designer.cs
+│   │   ├── 20260428161655_in-charge-child-column.cs
+│   │   ├── 20260428161655_in-charge-child-column.Designer.cs
+│   │   ├── 20260429141652_null-for-cnss-column.cs
+│   │   ├── 20260429141652_null-for-cnss-column.Designer.cs
+│   │   ├── 20260429161206_headOfFamily-for-users.cs
+│   │   └── 20260429161206_headOfFamily-for-users.Designer.cs
+│   └── Services/
+│       ├── AuthService.cs
+│       ├── EmailService.cs
+│       ├── HR/
+│       │   ├── AttendanceService.cs
+│       │   ├── CnssService.cs
+│       │   ├── DepartmentAgencyService.cs
+│       │   ├── EmployeeChildService.cs
+│       │   ├── EmployeeService.cs
+│       │   ├── EvaluationService.cs
+│       │   ├── LeaveService.cs
+│       │   └── PayrollService.cs
+│       └── JwtService.cs
+├── Migrations/
+│   ├── 20260406012053_DbInit.cs
+│   ├── 20260406012053_DbInit.Designer.cs
+│   ├── 20260407000634_AuthRefreshTokens.cs
+│   ├── 20260407000634_AuthRefreshTokens.Designer.cs
+│   ├── 20260407221915_EmailVerificationTokens.cs
+│   ├── 20260407221915_EmailVerificationTokens.Designer.cs
+│   ├── 20260408103845_UpdateToEmailVerification.cs
+│   ├── 20260408103845_UpdateToEmailVerification.Designer.cs
+│   ├── 20260408134847_UniqueIndexOnModels.cs
+│   ├── 20260408134847_UniqueIndexOnModels.Designer.cs
+│   ├── 20260408141334_PasswordResetOTPs.cs
+│   ├── 20260408141334_PasswordResetOTPs.Designer.cs
+│   ├── 20260408142221_SwitchToTokenNotOTP.cs
+│   ├── 20260408142221_SwitchToTokenNotOTP.Designer.cs
+│   ├── 20260408231733_PasswordResetsTokensUpdate.cs
+│   ├── 20260408231733_PasswordResetsTokensUpdate.Designer.cs
+│   ├── 20260419003648_HRModule.cs
+│   ├── 20260419003648_HRModule.Designer.cs
+│   ├── 20260419012001_HRModuleMerge.cs
+│   ├── 20260419012001_HRModuleMerge.Designer.cs
+│   ├── 20260419013246_ReseedAdminUser.cs
+│   ├── 20260419013246_ReseedAdminUser.Designer.cs
+│   └── AppDbContextModelSnapshot.cs
+├── Properties/
+│   └── launchSettings.json
+├── wwwroot/
+│   └── uploads/
+│       ├── justifications/
+│       │   ├── justif_1002_20260419025146.pdf
+│       │   └── justif_1005_20260419155014.pdf
+│       └── payslips/
+│           └── payslip_1_2025_01.pdf
+├── appsettings.Development.json
+├── appsettings.json
+├── build_errors.txt
+├── dotnet-tools.json
+├── ERP_Platform_API.csproj
+├── ERP_Platform_API.http
+├── erp-platform-api.sln
+├── global.json
+└── HR_Module_Tests.http
 ```
 
 **Architecture Patterns**:

@@ -1,0 +1,93 @@
+# Technical Project Report
+
+## 1. Project Overview
+Purpose: HR Management Platform
+Domain: Human Resources
+Target Users: HR Professionals, Employees
+Core Workflows:
+- Employee management (CRUD)
+- Payroll processing
+- Leave management
+- Attendance tracking
+- Performance evaluations
+
+The platform handles sensitive employee data and automates critical HR processes.
+
+## 2. Tech Stack
+| Category         | Technology                          | Rationale                          |
+|------------------|-------------------------------------|------------------------------------|
+| **Backend**      | ASP.NET Core 10.0                   | Modern, scalable web framework     |
+| **Database**     | PostgreSQL                          | ACID compliance, robust schema     |
+| **ORM**          | EF Core 8.0                         | Seamless data mapping              |
+| **Auth**         | JWT Bearer                          | Stateless, token-based security    |
+| **Validation**   | FluentValidation 11.3.1             | Business rule enforcement          |
+| **Email**        | MailKit 4.15.1                      | Reliable email communication       |
+| **API Docs**     | Swashbuckle 6.6.2                   | Developer-friendly API docs        |
+| **Dependencies** | BCrypt.Net-Next 4.1.0               | Secure password hashing            |
+
+
+## 3. Folder Structure
+**Tree Summary**:
+```
+/erp-platform-api
+  ├── API/
+  ├── Application/
+  ├── Domain/
+  ├── Infrastructure/
+  └── Properties/
+```
+
+**Architecture Patterns**:
+- Clean Architecture: Separation of concerns (API, Service, Domain)
+- Feature-based modules (HR, Auth, Payroll)
+
+## 4. Key Features
+### 1. Employee Management
+- Files: EmployeeService.cs, EmployeesController.cs
+- Flow: Create/delete employees via /api/hr/employees
+- Incomplete: Child relationship handling (partial migration)
+
+### 2. Payroll Processing
+- Files: PayrollService.cs, PayrollController.cs
+- Calculations: Npgsql queries for salary components
+
+### 3. Leave Management
+- Files: LeaveService.cs, LeavesController.cs
+- Rules: Validation for approved leave balances
+
+
+## 5. Authentication System
+- **Login Flow**:
+  1. Validate credentials via AuthService
+  2. Generate JWT token with JwtService
+- **Security**:
+  - HMAC-SHA512 signing key
+  - Token expiry: 15 mins
+- Vulnerability: Hardcoded secret in appsettings.json
+
+## 6. Database Schema
+**Entities**:
+- User (email, role, password hash)
+- Employee (extends User, with salary data)
+- Department, Leave, Attendance
+
+**Relationships**:
+- One-to-many: User → Employee
+- Many-to-many: Employee → Leave
+
+Missing: Error handling in migrations, indexing strategy
+
+## 7. API Architecture
+**Main Endpoints**:
+- POST /api/auth/login (JWT issuance)
+- GET /api/hr/employees (role-based access)
+- PUT /api/hr/leaves/{id} (approval workflows)
+
+**Validation**:
+-FluentValidation applied to DTOs
+- Custom exception handler for errors
+
+## 9. Business Logic
+**Critical Rules**:
+- Payroll calculation includes CNSS, IRPP, family deductions
+- Leave approval requires manager review (not implemented)

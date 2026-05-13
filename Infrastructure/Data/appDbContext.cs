@@ -133,7 +133,7 @@ namespace ERP_Platform_API.Infrastructure.Data
                 UpdatedAt = seedDate
             });
 
-            // ── HR Module Configurations ─────────────────────────────────────────
+            // HR Module Configurations
 
             modelBuilder.Entity<Department>()
                 .HasOne(d => d.ParentDepartment)

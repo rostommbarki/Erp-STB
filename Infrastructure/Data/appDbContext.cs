@@ -1,5 +1,7 @@
 using ERP_Platform_API.Application.Enums;
 using ERP_Platform_API.Domain.Entities;
+using ERP_Platform_API.Domain.Entities.Finance;
+using ERP_Platform_API.Domain.Entities.HR;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection.Emit;
 
@@ -19,16 +21,16 @@ namespace ERP_Platform_API.Infrastructure.Data
         public DbSet<PasswordReset> PasswordResets { get; set; }
 
         // ─── HR Module DbSets ─────────────────────────────────────────────────────
-        public DbSet<ERP_Platform_API.Domain.Entities.HR.Department> Departments { get; set; }
-        public DbSet<ERP_Platform_API.Domain.Entities.HR.Agency> Agencies { get; set; }
-        public DbSet<ERP_Platform_API.Domain.Entities.HR.EmployeeHistory> EmployeeHistories { get; set; }
-        public DbSet<ERP_Platform_API.Domain.Entities.HR.LeaveType> LeaveTypes { get; set; }
-        public DbSet<ERP_Platform_API.Domain.Entities.HR.LeaveBalance> LeaveBalances { get; set; }
-        public DbSet<ERP_Platform_API.Domain.Entities.HR.LeaveRequest> LeaveRequests { get; set; }
-        public DbSet<ERP_Platform_API.Domain.Entities.HR.AttendanceRecord> AttendanceRecords { get; set; }
-        public DbSet<ERP_Platform_API.Domain.Entities.HR.Payslip> Payslips { get; set; }
-        public DbSet<ERP_Platform_API.Domain.Entities.HR.EvaluationTemplate> EvaluationTemplates { get; set; }
-        public DbSet<ERP_Platform_API.Domain.Entities.HR.EvaluationForm> EvaluationForms { get; set; }
+        public DbSet<Department> Departments { get; set; }
+        public DbSet<Agency> Agencies { get; set; }
+        public DbSet<EmployeeHistory> EmployeeHistories { get; set; }
+        public DbSet<LeaveType> LeaveTypes { get; set; }
+        public DbSet<LeaveBalance> LeaveBalances { get; set; }
+        public DbSet<LeaveRequest> LeaveRequests { get; set; }
+        public DbSet<AttendanceRecord> AttendanceRecords { get; set; }
+        public DbSet<Payslip> Payslips { get; set; }
+        public DbSet<EvaluationTemplate> EvaluationTemplates { get; set; }
+        public DbSet<EvaluationForm> EvaluationForms { get; set; }
         public DbSet<CNSS> CNSS { get; set; }
         public DbSet<Child> Child { get; set; }
 
@@ -121,13 +123,13 @@ namespace ERP_Platform_API.Infrastructure.Data
 
             // ── HR Module Configurations ─────────────────────────────────────────
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.Department>()
+            modelBuilder.Entity<Department>()
                 .HasOne(d => d.ParentDepartment)
                 .WithMany(d => d.SubDepartments)
                 .HasForeignKey(d => d.ParentDepartmentId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.Department>()
+            modelBuilder.Entity<Department>()
                 .HasOne(d => d.Manager)
                 .WithMany()
                 .HasForeignKey(d => d.ManagerId)
@@ -172,95 +174,161 @@ namespace ERP_Platform_API.Infrastructure.Data
             modelBuilder.Entity<User>()
                 .Property(e => e.BaseSalary).HasPrecision(18, 3);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.EmployeeHistory>()
+            modelBuilder.Entity<EmployeeHistory>()
                 .HasOne(h => h.User)
                 .WithMany(e => e.Histories)
                 .HasForeignKey(h => h.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.LeaveBalance>()
+            modelBuilder.Entity<LeaveBalance>()
                 .HasOne(b => b.User).WithMany(e => e.LeaveBalances).HasForeignKey(b => b.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.LeaveBalance>()
+            modelBuilder.Entity<LeaveBalance>()
                 .HasOne(b => b.LeaveType).WithMany(lt => lt.Balances).HasForeignKey(b => b.LeaveTypeId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.LeaveBalance>()
+            modelBuilder.Entity<LeaveBalance>()
                 .HasIndex(b => new { b.UserId, b.LeaveTypeId, b.Year }).IsUnique();
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.LeaveBalance>().Property(b => b.AllocatedDays).HasPrecision(6, 1);
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.LeaveBalance>().Property(b => b.UsedDays).HasPrecision(6, 1);
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.LeaveBalance>().Property(b => b.PendingDays).HasPrecision(6, 1);
+            modelBuilder.Entity<LeaveBalance>().Property(b => b.AllocatedDays).HasPrecision(6, 1);
+            modelBuilder.Entity<LeaveBalance>().Property(b => b.UsedDays).HasPrecision(6, 1);
+            modelBuilder.Entity<LeaveBalance>().Property(b => b.PendingDays).HasPrecision(6, 1);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.LeaveRequest>()
+            modelBuilder.Entity<LeaveRequest>()
                 .HasOne(r => r.User).WithMany(e => e.LeaveRequests).HasForeignKey(r => r.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.LeaveRequest>()
+            modelBuilder.Entity<LeaveRequest>()
                 .HasOne(r => r.LeaveType).WithMany(lt => lt.Requests).HasForeignKey(r => r.LeaveTypeId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.LeaveRequest>()
+            modelBuilder.Entity<LeaveRequest>()
                 .HasOne(r => r.Manager).WithMany().HasForeignKey(r => r.ManagerId).OnDelete(DeleteBehavior.SetNull);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.LeaveRequest>()
+            modelBuilder.Entity<LeaveRequest>()
                 .HasOne(r => r.HR).WithMany().HasForeignKey(r => r.HRId).OnDelete(DeleteBehavior.SetNull);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.LeaveRequest>().Property(r => r.TotalDays).HasPrecision(6, 1);
+            modelBuilder.Entity<LeaveRequest>().Property(r => r.TotalDays).HasPrecision(6, 1);
 
             var ltSeedDate = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.LeaveType>().HasData(
-                new ERP_Platform_API.Domain.Entities.HR.LeaveType { Id = 999, Name = "Congé annuel", AnnualAllowanceDays = 18, IsCarryForward = false, RequiresJustification = false, CreatedAt = ltSeedDate, UpdatedAt = ltSeedDate },
-                new ERP_Platform_API.Domain.Entities.HR.LeaveType { Id = 2, Name = "Congé maladie", AnnualAllowanceDays = 30, IsCarryForward = false, RequiresJustification = true, CreatedAt = ltSeedDate, UpdatedAt = ltSeedDate },
-                new ERP_Platform_API.Domain.Entities.HR.LeaveType { Id = 3, Name = "Congé exceptionnel", AnnualAllowanceDays = 7, IsCarryForward = false, RequiresJustification = true, CreatedAt = ltSeedDate, UpdatedAt = ltSeedDate },
-                new ERP_Platform_API.Domain.Entities.HR.LeaveType { Id = 4, Name = "Congé maternité", AnnualAllowanceDays = 30, IsCarryForward = false, RequiresJustification = true, CreatedAt = ltSeedDate, UpdatedAt = ltSeedDate }
+            modelBuilder.Entity<LeaveType>().HasData(
+                new LeaveType { Id = 999, Name = "Congé annuel", AnnualAllowanceDays = 18, IsCarryForward = false, RequiresJustification = false, CreatedAt = ltSeedDate, UpdatedAt = ltSeedDate },
+                new LeaveType { Id = 2, Name = "Congé maladie", AnnualAllowanceDays = 30, IsCarryForward = false, RequiresJustification = true, CreatedAt = ltSeedDate, UpdatedAt = ltSeedDate },
+                new LeaveType { Id = 3, Name = "Congé exceptionnel", AnnualAllowanceDays = 7, IsCarryForward = false, RequiresJustification = true, CreatedAt = ltSeedDate, UpdatedAt = ltSeedDate },
+                new LeaveType { Id = 4, Name = "Congé maternité", AnnualAllowanceDays = 30, IsCarryForward = false, RequiresJustification = true, CreatedAt = ltSeedDate, UpdatedAt = ltSeedDate }
             );
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.AttendanceRecord>()
+            modelBuilder.Entity<AttendanceRecord>()
                 .HasOne(a => a.User).WithMany(e => e.AttendanceRecords).HasForeignKey(a => a.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.AttendanceRecord>()
+            modelBuilder.Entity<AttendanceRecord>()
                 .HasIndex(a => new { a.UserId, a.Date }).IsUnique();
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.Payslip>()
+            modelBuilder.Entity<Payslip>()
                 .HasOne(p => p.User).WithMany(e => e.Payslips).HasForeignKey(p => p.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.Payslip>()
+            modelBuilder.Entity<Payslip>()
                 .HasIndex(p => new { p.UserId, p.Month, p.Year }).IsUnique();
 
-            foreach (var prop in new[] { nameof(ERP_Platform_API.Domain.Entities.HR.Payslip.BaseSalary), nameof(ERP_Platform_API.Domain.Entities.HR.Payslip.OvertimePay),
-                nameof(ERP_Platform_API.Domain.Entities.HR.Payslip.AbsenceDeduction), nameof(ERP_Platform_API.Domain.Entities.HR.Payslip.CnssEmployee), nameof(ERP_Platform_API.Domain.Entities.HR.Payslip.CnssEmployer),
-                nameof(ERP_Platform_API.Domain.Entities.HR.Payslip.IrppAmount), nameof(ERP_Platform_API.Domain.Entities.HR.Payslip.OtherDeductions), nameof(ERP_Platform_API.Domain.Entities.HR.Payslip.GrossSalary), nameof(ERP_Platform_API.Domain.Entities.HR.Payslip.NetSalary) })
+            foreach (var prop in new[] { nameof(Payslip.BaseSalary), nameof(Payslip.OvertimePay),
+                nameof(Payslip.AbsenceDeduction), nameof(Payslip.CnssEmployee), nameof(Payslip.CnssEmployer),
+                nameof(Payslip.IrppAmount), nameof(Payslip.OtherDeductions), nameof(Payslip.GrossSalary), nameof(Payslip.NetSalary) })
             {
-                modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.Payslip>().Property(prop).HasPrecision(18, 3);
+                modelBuilder.Entity<Payslip>().Property(prop).HasPrecision(18, 3);
             }
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.EvaluationForm>()
+            modelBuilder.Entity<EvaluationForm>()
                 .HasOne(f => f.Template).WithMany(t => t.EvaluationForms).HasForeignKey(f => f.TemplateId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.EvaluationForm>()
+            modelBuilder.Entity<EvaluationForm>()
                 .HasOne(f => f.User).WithMany(e => e.EvaluationForms).HasForeignKey(f => f.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.EvaluationForm>()
+            modelBuilder.Entity<EvaluationForm>()
                 .HasOne(f => f.Evaluator).WithMany().HasForeignKey(f => f.EvaluatorId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.EvaluationForm>()
+            modelBuilder.Entity<EvaluationForm>()
                 .HasOne(f => f.HRValidator).WithMany().HasForeignKey(f => f.HRValidatorId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.EvaluationForm>()
+            modelBuilder.Entity<EvaluationForm>()
                 .HasIndex(f => new { f.UserId, f.EvaluationYear }).IsUnique();
 
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.EvaluationForm>().Property(f => f.SelfEvalScore).HasPrecision(5, 2);
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.EvaluationForm>().Property(f => f.ManagerScore).HasPrecision(5, 2);
-            modelBuilder.Entity<ERP_Platform_API.Domain.Entities.HR.EvaluationForm>().Property(f => f.HRValidatedScore).HasPrecision(5, 2);
+            modelBuilder.Entity<EvaluationForm>().Property(f => f.SelfEvalScore).HasPrecision(5, 2);
+            modelBuilder.Entity<EvaluationForm>().Property(f => f.ManagerScore).HasPrecision(5, 2);
+            modelBuilder.Entity<EvaluationForm>().Property(f => f.HRValidatedScore).HasPrecision(5, 2);
+
+
+            /* --------- Finance --------- */
+            modelBuilder.Entity<Account>()
+                .HasOne(a => a.Parent)
+                .WithMany(a => a.Children)
+                .HasForeignKey(a => a.ParentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Unique account code per plan
+            modelBuilder.Entity<Account>()
+                .HasIndex(a => new { a.AccountPlanId, a.Code })
+                .IsUnique();
+
+            // JournalEntry → Lines
+            modelBuilder.Entity<JournalEntryLine>()
+                .HasOne(l => l.JournalEntry)
+                .WithMany(e => e.Lines)
+                .HasForeignKey(l => l.JournalEntryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // JournalEntryLine → Account
+            modelBuilder.Entity<JournalEntryLine>()
+                .HasOne(l => l.Account)
+                .WithMany(a => a.JournalEntryLines)
+                .HasForeignKey(l => l.AccountId)
+                .OnDelete(DeleteBehavior.Restrict); // never delete an account that has entries
+
+            // AccountMatching → Lines
+            modelBuilder.Entity<JournalEntryLine>()
+                .HasOne(l => l.Matching)
+                .WithMany(m => m.Lines)
+                .HasForeignKey(l => l.MatchingId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // Budget → Department
+            modelBuilder.Entity<Budget>()
+                .HasOne(b => b.Department)
+                .WithMany()
+                .HasForeignKey(b => b.DepartmentId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // Budget → Agency
+            modelBuilder.Entity<Budget>()
+                .HasOne(b => b.Agency)
+                .WithMany()
+                .HasForeignKey(b => b.AgencyId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // Decimal precision for financial fields — critical for accounting accuracy
+            modelBuilder.Entity<JournalEntryLine>()
+                .Property(l => l.Debit)
+                .HasPrecision(18, 3); // 3 decimal places for Tunisian Dinar (millimes)
+
+            modelBuilder.Entity<JournalEntryLine>()
+                .Property(l => l.Credit)
+                .HasPrecision(18, 3);
+
+            modelBuilder.Entity<BudgetLine>()
+                .Property(b => b.AllocatedAmount)
+                .HasPrecision(18, 3);
+
+            modelBuilder.Entity<BudgetLine>()
+                .Property(b => b.ConsumedAmount)
+                .HasPrecision(18, 3);
         }
+
 
         public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {

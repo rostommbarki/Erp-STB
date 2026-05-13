@@ -14,7 +14,7 @@ namespace ERP_Platform_API.API.Controllers.HR.Employee
 
         // Add CNSS details to an existing employee
         [HttpPost("add")]
-        public async Task<IActionResult> AddCnssDetails(AddCnssDetailsDTO dto)
+        public async Task<IActionResult> AddCnssDetails([FromBody] AddCnssDetailsDTO dto)
         {
             var result = await _svc.AddCnssDetailsAsync(dto);
             return CreatedAtAction(nameof(AddCnssDetails), result);

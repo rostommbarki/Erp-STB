@@ -34,6 +34,18 @@ namespace ERP_Platform_API.Infrastructure.Data
         public DbSet<CNSS> CNSS { get; set; }
         public DbSet<Child> Child { get; set; }
 
+        /* --------- Finance --------- */
+        public DbSet<AccountPlan> AccountPlans { get; set; }
+        public DbSet<Account> Accounts { get; set; }
+        public DbSet<JournalEntry> JournalEntries { get; set; }
+        public DbSet<JournalEntryLine> journalEntryLines { get; set; }
+        public DbSet<Budget> Budgets { get; set; }
+        public DbSet<BudgetLine> BudgetLines { get; set; }
+        public DbSet<BudgetAlert> BudgetAlerts { get; set; }
+        public DbSet<AccountMatching> AccountMatchings { get; set; }
+        public DbSet<PeriodClosure> PeriodClosures { get; set; }
+        public DbSet<ClosureChecklistItem> ClosureChecklistItems { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

@@ -21,7 +21,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             var existing = await _db.CNSS.FirstOrDefaultAsync(c => c.UserId == dto.UserId);
 
             if (existing != null)
-                throw new Exception("CNSS details already exist for this employee.");
+                throw new InvalidOperationException("CNSS details already exist for this employee.");
 
             var newCnssDetails = new CNSS
             {

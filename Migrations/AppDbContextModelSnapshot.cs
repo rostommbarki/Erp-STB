@@ -187,7 +187,7 @@ namespace ERP_Platform_API.Migrations
                     b.HasIndex("AccountPlanId", "Code")
                         .IsUnique();
 
-                    b.ToTable("Account");
+                    b.ToTable("Accounts");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.AccountMatching", b =>
@@ -229,7 +229,7 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasIndex("MatchedById");
 
-                    b.ToTable("AccountMatching");
+                    b.ToTable("AccountMatchings");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.AccountPlan", b =>
@@ -258,7 +258,7 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AccountPlan");
+                    b.ToTable("AccountPlans");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.Budget", b =>
@@ -303,7 +303,7 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasIndex("DepartmentId");
 
-                    b.ToTable("Budget");
+                    b.ToTable("Budgets");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.BudgetAlert", b =>
@@ -336,7 +336,7 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasIndex("BudgetId");
 
-                    b.ToTable("BudgetAlert");
+                    b.ToTable("BudgetAlerts");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.BudgetLine", b =>
@@ -373,7 +373,52 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasIndex("BudgetId");
 
-                    b.ToTable("BudgetLine");
+                    b.ToTable("BudgetLines");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.ClosureChecklistItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CompletedById")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CompletedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PeriodClosureId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StepName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompletedById");
+
+                    b.HasIndex("PeriodClosureId");
+
+                    b.ToTable("ClosureChecklistItems");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.JournalEntry", b =>
@@ -423,7 +468,7 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasIndex("PostedById");
 
-                    b.ToTable("JournalEntry");
+                    b.ToTable("JournalEntries");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.JournalEntryLine", b =>
@@ -468,7 +513,49 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasIndex("MatchingId");
 
-                    b.ToTable("JournalEntryLine");
+                    b.ToTable("journalEntryLines");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.PeriodClosure", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ClosedById")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ClosedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClosedById");
+
+                    b.ToTable("PeriodClosures");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Agency", b =>
@@ -1457,6 +1544,23 @@ namespace ERP_Platform_API.Migrations
                     b.Navigation("Budget");
                 });
 
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.ClosureChecklistItem", b =>
+                {
+                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "CompletedBy")
+                        .WithMany()
+                        .HasForeignKey("CompletedById");
+
+                    b.HasOne("ERP_Platform_API.Domain.Entities.Finance.PeriodClosure", "PeriodClosure")
+                        .WithMany("ChecklistItems")
+                        .HasForeignKey("PeriodClosureId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CompletedBy");
+
+                    b.Navigation("PeriodClosure");
+                });
+
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.JournalEntry", b =>
                 {
                     b.HasOne("ERP_Platform_API.Domain.Entities.User", "PostedBy")
@@ -1490,6 +1594,15 @@ namespace ERP_Platform_API.Migrations
                     b.Navigation("JournalEntry");
 
                     b.Navigation("Matching");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.PeriodClosure", b =>
+                {
+                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "ClosedBy")
+                        .WithMany()
+                        .HasForeignKey("ClosedById");
+
+                    b.Navigation("ClosedBy");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.AttendanceRecord", b =>
@@ -1729,6 +1842,11 @@ namespace ERP_Platform_API.Migrations
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.JournalEntry", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.PeriodClosure", b =>
+                {
+                    b.Navigation("ChecklistItems");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Agency", b =>

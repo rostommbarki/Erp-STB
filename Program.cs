@@ -16,6 +16,9 @@ using ERP_Platform_API.Domain.Entities;
 using ERP_Platform_API.Application.Enums;
 using ERP_Platform_API.Application.Interfaces.Payroll;
 using ERP_Platform_API.Infrastructure.Helpers;
+using ERP_Platform_API.Infrastructure.Services.Finance;
+using ERP_Platform_API.Application.Interfaces.Finance;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -75,12 +78,12 @@ builder.Services.AddProblemDetails();
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
-// ── Core Auth Services ────────────────────────────────────────────────────────
+// Core Auth Services
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 
-// ── HR Module Services ────────────────────────────────────────────────────────
+// HR Module Services
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 builder.Services.AddScoped<IAgencyService, AgencyService>();
@@ -94,11 +97,17 @@ builder.Services.AddScoped<IEvaluationService, EvaluationService>();
 builder.Services.AddScoped<IEmployeeChildService, EmployeeChildService>();
 builder.Services.AddScoped<ICnssService, CnssService>();
 
+// Finance Module Services
+builder.Services.AddScoped<IAccountPlanService, AccountPlanService>();
+
 // IHttpContextAccessor (needed by EmployeeService for photo URL building)
 builder.Services.AddHttpContextAccessor();
 
 // Add services to the container.
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -149,7 +158,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// ─── Ensure Admin User Exists ─────────────────────────────────────────────
+// Ensure Admin User Exists
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;

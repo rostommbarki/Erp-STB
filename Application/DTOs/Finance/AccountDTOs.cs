@@ -14,6 +14,18 @@ namespace ERP_Platform_API.Application.DTOs.Finance
         public bool? IsActive { get; set; }
     }
 
+    // Update Account DTO
+    public class UpdateAccountDTO
+    {
+        public string? Code { get; set; }
+        public string? Label { get; set; }
+        public AccountClass? Class { get; set; }
+        public AccountType? Type { get; set; }
+        public AccountNature? Nature { get; set; }
+        public int? ParentId { get; set; }
+        public bool? IsActive { get; set; }
+    }
+
     // Used internally for flat list and tree building
     public class AccountFlatDTO
     {

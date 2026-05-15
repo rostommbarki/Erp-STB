@@ -21,15 +21,42 @@ namespace ERP_Platform_API.API.Controllers.Finance
             return Created("", result);
         }
 
-        // Get All Accounts
+        // Get All Accounts by Plan ID
         [HttpGet]
-        public async Task<IActionResult> GetAllAccounts(
+        public async Task<IActionResult> GetAccountsByPlanId(
             int accountPlanId, 
             [FromQuery] bool asTree = false)
         {
-            var result = await _svc.GetAllAsync(accountPlanId, asTree);
+            var result = await _svc.GetAccountsByPlanIdAsync(accountPlanId, asTree);
 
             return Ok(result);
         } 
+
+        // Update an Account Endpoint
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> UpdateAccount(int id, [FromBody] UpdateAccountDTO dto)
+        {
+            var result = await _svc.UpdateAsync(id, dto);
+
+            return Ok(result);
+        }
+
+        // Delete an Account Endpoint
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> DeleteAccount(int id)
+        {
+            var result = await _svc.DeleteAsync(id);
+
+            return Ok(result);
+        }
+
+        // Get an Account by ID Endpoint
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetAccountById(int id)
+        {
+            var result = await _svc.GetByIdAsync(id);
+
+            return Ok(result);
+        }
     }
 }

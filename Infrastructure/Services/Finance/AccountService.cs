@@ -80,8 +80,8 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
             };
         }
 
-        // Get all Accounts
-        public async Task<object> GetAllAsync(int accountPlanId, bool asTree = false)
+        // Get all Accounts by their Account Plan ID
+        public async Task<object> GetAccountsByPlanIdAsync(int accountPlanId, bool asTree = false)
         {
             // Verify the plan exists
             var planExists = await _db.AccountPlans.AnyAsync(p => p.Id == accountPlanId);
@@ -107,16 +107,220 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
                 .ToListAsync();
 
             if (!asTree)
-                return new { success = true, total = accounts.Count, data = accounts };
+                return new { 
+                    success = true, 
+                    total = accounts.Count, 
+                    data = accounts 
+                };
 
             // Build tree — group children under their parents in memory
             var lookup = accounts.ToLookup(a => a.ParentId);
             var tree = AccountHelper.BuildTree(lookup, null);
 
+            // success response
             return new { 
                 success = true,
                 data = tree 
             };
+        }
+
+        // Update an Account
+        public async Task<object> UpdateAsync(int id, UpdateAccountDTO dto)
+        {
+            // Find the account
+            var account = await _db.Accounts.FindAsync(id)
+                ?? throw new KeyNotFoundException("Account not found");
+
+            // If code is being changed, check it's still unique within the same plan
+            if (dto.Code != null && dto.Code.Trim() != account.Code)
+            {
+                var codeExists = await _db.Accounts
+                    .AnyAsync(a => a.AccountPlanId == account.AccountPlanId
+                                && a.Code == dto.Code.Trim()
+                                && a.Id != id);
+
+                if (codeExists)
+                    throw new InvalidOperationException($"Account code '{dto.Code}' already exists in this plan.");
+            }
+
+            // If parent is being changed, validate the new parent
+            if (dto.ParentId.HasValue && dto.ParentId != account.ParentId)
+            {
+                // Cannot set itself as its own parent
+                if (dto.ParentId == id)
+                    throw new InvalidOperationException("An account cannot be its own parent.");
+
+                // Cannot set one of its own children as parent — prevents circular hierarchy
+                var isDescendant = await IsDescendantAsync(dto.ParentId.Value, id);
+                if (isDescendant)
+                    throw new InvalidOperationException("Cannot set a child account as parent");
+
+                var newParent = await _db.Accounts
+                    .FirstOrDefaultAsync(a => a.Id == dto.ParentId && a.AccountPlanId == account.AccountPlanId)
+                        ?? throw new KeyNotFoundException("Parent account not found in this plan.");
+
+                // Mark new parent as non-leaf since it now has a child
+                if (newParent.IsLeaf)
+                {
+                    newParent.IsLeaf = false;
+                    newParent.UpdatedAt = DateTime.UtcNow;
+                }
+
+                // Re-evaluate old parent — if it has no other children left, restore it to leaf
+                if (account.ParentId.HasValue)
+                {
+                    var oldParentHasOtherChildren = await _db.Accounts
+                        .AnyAsync(a => a.ParentId == account.ParentId && a.Id != id);
+
+                    if (!oldParentHasOtherChildren)
+                    {
+                        var oldParent = await _db.Accounts.FindAsync(account.ParentId);
+                        if (oldParent != null)
+                        {
+                            oldParent.IsLeaf = true;
+                            oldParent.UpdatedAt = DateTime.UtcNow;
+                        }
+                    }
+                }
+            }
+
+            // Apply updates — only fields that were provided
+            if (dto.Code != null) account.Code = dto.Code.Trim();
+            if (dto.Label != null) account.Label = dto.Label.Trim();
+            if (dto.Class.HasValue) account.Class = dto.Class.Value;
+            if (dto.Type.HasValue) account.Type = dto.Type.Value;
+            if (dto.Nature.HasValue) account.Nature = dto.Nature.Value;
+            if (dto.ParentId.HasValue) account.ParentId = dto.ParentId.Value;
+            if (dto.IsActive.HasValue) account.IsActive = dto.IsActive.Value;
+            account.UpdatedAt = DateTime.UtcNow;
+
+            // save changes to DB
+            await _db.SaveChangesAsync();
+
+            // success response
+            return new
+            {
+                success = true,
+                message = "Account updated successfully.",
+                data = new
+                {
+                    account.Id,
+                }
+            };
+        }
+
+        // Get an Account by ID
+        public async Task<object> GetByIdAsync(int id)
+        {
+            var account = await _db.Accounts
+                .AsNoTracking()
+                .Where(a => a.Id == id)
+                .Select(a => new
+                {
+                    a.Id,
+                    a.AccountPlanId,
+                    AccountPlanName = a.AccountPlan.Name,
+                    a.Code,
+                    a.Label,
+                    Class = a.Class.ToString(),
+                    Type = a.Type.ToString(),
+                    Nature = a.Nature.ToString(),
+                    a.ParentId,
+                    ParentCode = a.Parent != null ? a.Parent.Code : null,
+                    ParentLabel = a.Parent != null ? a.Parent.Label : null,
+                    a.IsLeaf,
+                    a.IsActive,
+                    a.CreatedAt,
+                    a.UpdatedAt,
+                    Children = a.Children
+                        .OrderBy(c => c.Code)
+                        .Select(c => new
+                        {
+                            c.Id,
+                            c.Code,
+                            c.Label,
+                            c.IsLeaf,
+                            c.IsActive
+                        })
+                })
+                .FirstOrDefaultAsync()
+                    ?? throw new KeyNotFoundException("Account not found.");
+
+            // success response
+            return new { 
+                success = true, 
+                data = account 
+            };
+        }
+
+        // Delete an Account by ID
+        public async Task<object> DeleteAsync(int id)
+        {
+            // Find the account — include children check in same query
+            var account = await _db.Accounts
+                .Include(a => a.Children)
+                .Include(a => a.JournalEntryLines)
+                .FirstOrDefaultAsync(a => a.Id == id)
+                    ?? throw new KeyNotFoundException("Account not found.");
+
+            // Cannot delete a parent account — delete children first
+            if (account.Children.Count != 0)
+                throw new InvalidOperationException(
+                    $"Cannot delete account '{account.Code}' because it has {account.Children.Count} child account(s). Remove or reassign them first.");
+
+            // Cannot delete an account that has journal entries — accounting integrity
+            if (account.JournalEntryLines.Count != 0)
+                throw new InvalidOperationException(
+                    $"Cannot delete account '{account.Code}' because it has {account.JournalEntryLines.Count} journal entry line(s) attached to it.");
+
+            // If it had a parent, re-evaluate parent's IsLeaf flag
+            if (account.ParentId.HasValue)
+            {
+                var parentHasOtherChildren = await _db.Accounts
+                    .AnyAsync(a => a.ParentId == account.ParentId && a.Id != id);
+
+                if (!parentHasOtherChildren)
+                {
+                    var parent = await _db.Accounts.FindAsync(account.ParentId);
+                    if (parent != null)
+                    {
+                        parent.IsLeaf = true;
+                        parent.UpdatedAt = DateTime.UtcNow;
+                    }
+                }
+            }
+
+            _db.Accounts.Remove(account);
+            await _db.SaveChangesAsync();
+
+            // success response
+            return new
+            {
+                success = true,
+                message = $"Account '{account.Code} — {account.Label}' deleted successfully."
+            };
+        }
+
+        // Walks up the ancestor chain of candidateParentId to check if targetId
+        // appears anywhere — detects circular references before they're saved
+        private async Task<bool> IsDescendantAsync(int candidateParentId, int targetId)
+        {
+            var current = candidateParentId;
+
+            while (true)
+            {
+                var parent = await _db.Accounts
+                    .AsNoTracking()
+                    .Where(a => a.Id == current)
+                    .Select(a => new { a.Id, a.ParentId })
+                    .FirstOrDefaultAsync();
+
+                if (parent == null) return false;
+                if (parent.Id == targetId) return true;
+                if (parent.ParentId == null) return false;
+
+                current = parent.ParentId.Value;
+            }
         }
     }
 }

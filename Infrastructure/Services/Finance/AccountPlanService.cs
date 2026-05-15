@@ -117,6 +117,10 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
             var accountPlan = await _db.AccountPlans.FindAsync(id)
                 ?? throw new KeyNotFoundException("Account plan not found");
 
+            // if the account plan has accounts then it cannot be deleted
+            if (await _db.Accounts.AnyAsync(a => a.AccountPlanId == id))
+                throw new InvalidOperationException("Impossible to delete an account plan that contains accounts");
+            
             _db.AccountPlans.Remove(accountPlan);
             await _db.SaveChangesAsync();
 

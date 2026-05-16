@@ -9,6 +9,7 @@ namespace ERP_Platform_API.Domain.Entities.Finance
         public required string Description { get; set; }
         public DateTime EntryDate { get; set; }
         public JournalEntryStatus Status { get; set; } = JournalEntryStatus.Draft;
+        public JournalType JournalType { get; set; } = JournalType.OD;
 
         public int CreatedByUserId { get; set; }
         public int? PostedByUserId { get; set; }

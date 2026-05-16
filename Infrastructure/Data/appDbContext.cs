@@ -38,7 +38,7 @@ namespace ERP_Platform_API.Infrastructure.Data
         public DbSet<AccountPlan> AccountPlans { get; set; }
         public DbSet<Account> Accounts { get; set; }
         public DbSet<JournalEntry> JournalEntries { get; set; }
-        public DbSet<JournalEntryLine> journalEntryLines { get; set; }
+        public DbSet<JournalEntryLine> JournalEntryLines { get; set; }
         public DbSet<Budget> Budgets { get; set; }
         public DbSet<BudgetLine> BudgetLines { get; set; }
         public DbSet<BudgetAlert> BudgetAlerts { get; set; }

@@ -44,12 +44,23 @@ namespace ERP_Platform_API.Application.Enums.Finance
         Hundred = 100
     }
 
+    public enum JournalType
+    {
+        Purchases, // ACHATS — achats fournisseurs
+        Sales, // VENTES — factures clients
+        Bank, // BANQUE — mouvements bancaires
+        OD, // Opérations Diverses — écritures manuelles
+        Payroll, // PAIE — écritures générées par module M2
+        Cash // CAISSE — mouvements de caisse
+    }
+
     // Journal Entry Enums
     public enum JournalEntryStatus
     {
         Draft,
         Posted,
-        Archive
+        Archive,
+        Cancelled
     }
 
     // Closure Enums

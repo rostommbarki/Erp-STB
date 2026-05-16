@@ -445,6 +445,9 @@ namespace ERP_Platform_API.Migrations
                     b.Property<bool>("IsLocked")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("JournalType")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("PostedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -513,7 +516,7 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasIndex("MatchingId");
 
-                    b.ToTable("journalEntryLines");
+                    b.ToTable("JournalEntryLines");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.PeriodClosure", b =>

@@ -100,6 +100,8 @@ builder.Services.AddScoped<ICnssService, CnssService>();
 // Finance Module Services
 builder.Services.AddScoped<IAccountPlanService, AccountPlanService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IJournalEntryService, JournalEntryService>();
+
 
 // IHttpContextAccessor (needed by EmployeeService for photo URL building)
 builder.Services.AddHttpContextAccessor();

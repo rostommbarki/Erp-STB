@@ -12,7 +12,8 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
     {
         private readonly AppDbContext _db = db;
 
-        public async Task<object> CreateAsync(CreateJournalEntryDTO dto, int postedByUserId)
+        // Create a new Journal Entry
+        public async Task<object> CreateAsync(CreateJournalEntryDTO dto, int userId)
         {
             // Double-entry requires at least 2 lines
             if (dto.Lines.Count < 2)
@@ -81,7 +82,7 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
                 EntryDate = dto.EntryDate,
                 JournalType = dto.JournalType,
                 Status = JournalEntryStatus.Draft,
-                PostedByUserId = postedByUserId,
+                CreatedByUserId = userId,
                 IsLocked = false,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,

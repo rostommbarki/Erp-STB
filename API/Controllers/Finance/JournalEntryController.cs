@@ -16,6 +16,8 @@ namespace ERP_Platform_API.API.Controllers.Finance
         private int GetCurrentUserId() =>
             int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
 
+
+        // Create a Journal Entry (+ 2 lines (credit & debit))
         [HttpPost]
         public async Task<IActionResult> CreateJournalEntry([FromBody] CreateJournalEntryDTO dto)
         {
@@ -24,6 +26,7 @@ namespace ERP_Platform_API.API.Controllers.Finance
             return Created("", result);
         }
 
+        // Get all Journal Entries
         [HttpGet]
         public async Task<IActionResult> GetAllJournalEntries(
             [FromQuery] JournalEntryFilterDTO filter
@@ -33,6 +36,7 @@ namespace ERP_Platform_API.API.Controllers.Finance
             return Ok(result);
         }
 
+        // Get Journal By ID
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetJournalById(int id)
         {
@@ -41,6 +45,7 @@ namespace ERP_Platform_API.API.Controllers.Finance
             return Ok(result);
         }
 
+        // Update Journal Entry
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateJournalEntryDTO dto)
         {
@@ -49,6 +54,7 @@ namespace ERP_Platform_API.API.Controllers.Finance
             return Ok(result);
         }
 
+        // Mark a Journal as POSTED
         [HttpPost("{id:int}/post")]
         public async Task<IActionResult> Post(int id)
         {
@@ -57,6 +63,7 @@ namespace ERP_Platform_API.API.Controllers.Finance
             return Ok(result);
         }
 
+        // Mark a Journal as CANCELLED
         [HttpPost("{id:int}/cancel")]
         public async Task<IActionResult> Cancel(int id)
         {
@@ -65,6 +72,7 @@ namespace ERP_Platform_API.API.Controllers.Finance
             return Ok(result);
         }
 
+        // Delete a Journal
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {

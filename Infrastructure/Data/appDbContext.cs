@@ -309,6 +309,13 @@ namespace ERP_Platform_API.Infrastructure.Data
                 .HasForeignKey(l => l.MatchingId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            // Account matchings
+            modelBuilder.Entity<AccountMatching>()
+                .HasOne(am => am.MatchedBy)
+                .WithMany()
+                .HasForeignKey(am => am.MatchedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             // Budget → Department
             modelBuilder.Entity<Budget>()
                 .HasOne(b => b.Department)

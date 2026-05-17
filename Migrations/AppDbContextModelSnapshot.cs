@@ -210,9 +210,6 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("MatchedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("MatchedById")
-                        .HasColumnType("integer");
-
                     b.Property<int>("MatchedByUserId")
                         .HasColumnType("integer");
 
@@ -227,7 +224,7 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasIndex("AccountId");
 
-                    b.HasIndex("MatchedById");
+                    b.HasIndex("MatchedByUserId");
 
                     b.ToTable("AccountMatchings");
                 });
@@ -1491,8 +1488,8 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasOne("ERP_Platform_API.Domain.Entities.User", "MatchedBy")
                         .WithMany()
-                        .HasForeignKey("MatchedById")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("MatchedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Account");

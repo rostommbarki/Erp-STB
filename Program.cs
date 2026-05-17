@@ -101,6 +101,7 @@ builder.Services.AddScoped<ICnssService, CnssService>();
 builder.Services.AddScoped<IAccountPlanService, AccountPlanService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IJournalEntryService, JournalEntryService>();
+builder.Services.AddScoped<IAccountMatchingService, AccountMatchingService>();
 
 
 // IHttpContextAccessor (needed by EmployeeService for photo URL building)

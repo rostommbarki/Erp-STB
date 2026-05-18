@@ -1,4 +1,6 @@
+using System.Text;
 using ERP_Platform_API.Application.DTOs.Finance;
+using ERP_Platform_API.Application.Enums.Finance;
 using ERP_Platform_API.Application.Interfaces.Finance;
 using ERP_Platform_API.Domain.Entities.Finance;
 using ERP_Platform_API.Infrastructure.Data;
@@ -301,6 +303,99 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
             };
         }
 
+
+        // Import Accounts using CSV
+        public async Task<IEnumerable<AccountResponseDTO>>  ImportAccountsFromCsvAsync(int planId, Stream csvStream)
+        {
+            if (!await _db.AccountPlans.AnyAsync(p => p.Id == planId))
+                throw new KeyNotFoundException("Account plan not found");
+
+            using var reader = new StreamReader(csvStream, Encoding.UTF8);
+            var created = new List<Account>();
+            var lineNum = 0;
+
+            while (await reader.ReadLineAsync() is { } line)
+            {
+                lineNum++;
+                if (lineNum == 1) continue; // Skip header
+
+                var parts = line.Split(';');
+                if (parts.Length < 3) continue;
+
+                var code = parts[0].Trim();
+                var label = parts[1].Trim();
+                var parentCode = parts.Length > 2 ? parts[2].Trim() : null;
+
+                if (await _db.Accounts.AnyAsync(a => a.AccountPlanId == planId && a.Code == code))
+                    continue; // Skip if it already exists
+
+                int? parentId = null;
+                if (!string.IsNullOrEmpty(parentCode))
+                {
+                    var parent = await _db.Accounts
+                            .FirstOrDefaultAsync(a => a.AccountPlanId == planId 
+                                            && a.Code == parentCode);
+                    parentId = parent?.Id;
+                }
+
+                // Déterminer la classe depuis le premier chiffre du code
+                var classDigit = int.Parse(code[..1]);
+                var accountClass = (AccountClass)classDigit;
+                var accountType = classDigit switch
+                {
+                    1 => AccountType.Equity,
+                    2 => AccountType.Asset,
+                    3 => AccountType.Asset,
+                    4 => AccountType.Liability,
+                    5 => AccountType.Asset,
+                    6 => AccountType.Expense,
+                    7 => AccountType.Revenue,
+                    _ => AccountType.Asset
+                };
+                var nature = classDigit <= 5 ? AccountNature.Debit : (classDigit == 6 ? AccountNature.Debit : AccountNature.Credit);
+
+                var account = new Account
+                {
+                    AccountPlanId = planId,
+                    Code = code,
+                    Label = label,
+                    Class = accountClass,
+                    Type = accountType,
+                    Nature = nature,
+                    ParentId = parentId,
+                    IsLeaf = true,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                _db.Accounts.Add(account);
+                created.Add(account);
+            }
+
+            await _db.SaveChangesAsync();
+
+            // success response
+            return created.Select(a => MapAccountToDTO(a, 0));
+        }
+
+
+        // Export CSV
+        public async Task<byte[]> ExportAccountsToCsvAsync(int planId)
+        {
+            var accounts = await _db.Accounts
+                .Include(a => a.Parent)
+                .Where(a => a.AccountPlanId == planId)
+                .OrderBy(a => a.Code)
+                .ToListAsync();
+
+            var sb = new StringBuilder();
+            sb.AppendLine("Code;Libellé;CodeParent;Classe;Type;Nature;Actif");
+            foreach (var a in accounts)
+            {
+                sb.AppendLine($"{a.Code};{a.Label};{a.Parent?.Code ?? ""};{a.Class};{a.Type};{a.Nature};{a.IsActive}");
+            }
+            return Encoding.UTF8.GetBytes(sb.ToString());
+        }
+
         // Walks up the ancestor chain of candidateParentId to check if targetId
         // appears anywhere — detects circular references before they're saved
         private async Task<bool> IsDescendantAsync(int candidateParentId, int targetId)
@@ -322,5 +417,21 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
                 current = parent.ParentId.Value;
             }
         }
+
+        private static AccountResponseDTO MapAccountToDTO(Account a, decimal balance) => new()
+        {
+            Id = a.Id, 
+            AccountPlanId = a.AccountPlanId, 
+            Code = a.Code, 
+            Label = a.Label,
+            Class = a.Class.ToString(), 
+            Type = a.Type.ToString(), 
+            Nature = a.Nature.ToString(),
+            IsLeaf = a.IsLeaf, 
+            IsActive = a.IsActive, 
+            ParentId = a.ParentId,
+            ParentCode = a.Parent?.Code, 
+            Balance = balance
+        };
     }
 }

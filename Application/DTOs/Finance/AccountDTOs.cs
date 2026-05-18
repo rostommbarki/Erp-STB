@@ -52,4 +52,21 @@ namespace ERP_Platform_API.Application.DTOs.Finance
         public bool IsActive { get; set; }
         public List<AccountTreeDTO> Children { get; set; } = [];
     }
+
+    public class AccountResponseDTO
+    {
+        public int Id { get; set; }
+        public int AccountPlanId { get; set; }
+        public string Code { get; set; } = string.Empty;
+        public string Label { get; set; } = string.Empty;
+        public string Class { get; set; } = string.Empty;
+        public string Type { get; set; } = string.Empty;
+        public string Nature { get; set; } = string.Empty;
+        public bool IsLeaf { get; set; }
+        public bool IsActive { get; set; }
+        public int? ParentId { get; set; }
+        public string? ParentCode { get; set; }
+        public List<AccountResponseDTO> Children { get; set; } = [];
+        public decimal Balance { get; set; } // computed from journal entries
+    }
 }

@@ -58,5 +58,26 @@ namespace ERP_Platform_API.API.Controllers.Finance
 
             return Ok(result);
         }
+
+        [HttpPost("import")]
+        public async Task<IActionResult> ImportAccounts(int planId, IFormFile file)
+        {
+            if (file == null || file.Length == 0) return BadRequest("CSV File required");
+            using var stream = file.OpenReadStream();
+
+            var result = await _svc.ImportAccountsFromCsvAsync(planId, stream);
+
+            return Ok(new { 
+                message = $"{result.Count()} imported accounts", 
+                comptes = result 
+            });
+        }
+
+        [HttpGet("export")]
+        public async Task<IActionResult> ExportAccounts(int planId)
+        {
+            var csv = await _svc.ExportAccountsToCsvAsync(planId);
+            return File(csv, "text/csv", $"plan_comptable_{planId}.csv");
+        }
     }
 }

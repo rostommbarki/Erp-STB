@@ -9,5 +9,7 @@ namespace ERP_Platform_API.Application.Interfaces.Finance
         Task<object> UpdateAsync(int id, UpdateAccountDTO dto);
         Task<object> GetByIdAsync(int id);
         Task<object> DeleteAsync(int id);
+        Task<IEnumerable<AccountResponseDTO>> ImportAccountsFromCsvAsync(int planId, Stream csvStream);
+        Task<byte[]> ExportAccountsToCsvAsync(int planId);
     }
 }

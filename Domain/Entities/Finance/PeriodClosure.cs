@@ -12,6 +12,10 @@ namespace ERP_Platform_API.Domain.Entities.Finance
         public DateTime? ClosedAt { get; set; }
         public int? ClosedByUserId { get; set; }
         public User? ClosedBy { get; set; }
+        public string? ReopenReason { get; set; }
+        public int? ReopenedByUserId { get; set; }
+        public User? ReopenedBy { get; set; }
+        public DateTime? ReopenedAt { get; set; }
 
         // Navigation
         public ICollection<ClosureChecklistItem> ChecklistItems { get; set; } = [];

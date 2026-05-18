@@ -105,6 +105,7 @@ builder.Services.AddScoped<IAccountMatchingService, AccountMatchingService>();
 builder.Services.AddScoped<IBudgetService, BudgetService>();
 builder.Services.AddScoped<IGrandLivreService, GrandLivreService>();
 builder.Services.AddScoped<IPeriodClosureService, PeriodClosureService>();
+builder.Services.AddScoped<IRegulatoryReportService, RegulatoryReportService>();
 
 
 // IHttpContextAccessor (needed by EmployeeService for photo URL building)

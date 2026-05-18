@@ -74,4 +74,10 @@ namespace ERP_Platform_API.Application.Enums.Finance
         Completed, 
         Reopened 
     }
+
+    public enum ReportType { 
+        Bilan, 
+        CompteDeResultat, 
+        TableauFluxTresorerie 
+    }
 }

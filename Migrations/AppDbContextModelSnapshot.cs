@@ -381,6 +381,12 @@ namespace ERP_Platform_API.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AutoValidationDetail")
+                        .HasColumnType("text");
+
+                    b.Property<bool?>("AutoValidationPassed")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -393,8 +399,18 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsAutoValidated")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
 
                     b.Property<int>("Order")
                         .HasColumnType("integer");
@@ -539,6 +555,18 @@ namespace ERP_Platform_API.Migrations
                     b.Property<int>("Month")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ReopenReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ReopenedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ReopenedById")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ReopenedByUserId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -555,7 +583,56 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasIndex("ClosedById");
 
+                    b.HasIndex("ReopenedById");
+
                     b.ToTable("PeriodClosures");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.RegulatoryReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FiscalYear")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("GeneratedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("GeneratedById")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("GeneratedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ReportDataJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("ReportType")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GeneratedById");
+
+                    b.ToTable("RegulatoryReports");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Agency", b =>
@@ -1602,7 +1679,24 @@ namespace ERP_Platform_API.Migrations
                         .WithMany()
                         .HasForeignKey("ClosedById");
 
+                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "ReopenedBy")
+                        .WithMany()
+                        .HasForeignKey("ReopenedById");
+
                     b.Navigation("ClosedBy");
+
+                    b.Navigation("ReopenedBy");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Finance.RegulatoryReport", b =>
+                {
+                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "GeneratedBy")
+                        .WithMany()
+                        .HasForeignKey("GeneratedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GeneratedBy");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.AttendanceRecord", b =>

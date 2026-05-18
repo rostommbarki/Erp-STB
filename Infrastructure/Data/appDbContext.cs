@@ -45,6 +45,7 @@ namespace ERP_Platform_API.Infrastructure.Data
         public DbSet<AccountMatching> AccountMatchings { get; set; }
         public DbSet<PeriodClosure> PeriodClosures { get; set; }
         public DbSet<ClosureChecklistItem> ClosureChecklistItems { get; set; }
+        public DbSet<RegulatoryReport> RegulatoryReports { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

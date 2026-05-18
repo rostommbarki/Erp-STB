@@ -12,14 +12,8 @@ namespace ERP_Platform_API.API.Controllers.Finance
     {
         private readonly IAccountMatchingService _svc = matchingService;
 
-        private int GetCurrentUserId()
-        {
-            var claimValue = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-
-            Console.WriteLine($"CLAIM VALUE newwwww = {claimValue}");
-
-            return int.Parse(claimValue!);
-        }
+        private int GetCurrentUserId() =>
+            int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
 
 
         // Get all unlettered lines for an account — called before creating a matching

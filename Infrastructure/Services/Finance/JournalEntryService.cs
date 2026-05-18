@@ -8,9 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ERP_Platform_API.Infrastructure.Services.Finance
 {
-    public class JournalEntryService(AppDbContext db): IJournalEntryService
+    public class JournalEntryService(AppDbContext db, IBudgetService budgetService): IJournalEntryService
     {
         private readonly AppDbContext _db = db;
+        private readonly IBudgetService _budgetService = budgetService;
 
         // Create a new Journal Entry
         public async Task<object> CreateAsync(CreateJournalEntryDTO dto, int userId)
@@ -362,6 +363,10 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
             entry.UpdatedAt = DateTime.UtcNow;
 
             await _db.SaveChangesAsync();
+
+            // Update budget consumption for each line in this entry
+            foreach (var line in entry.Lines)
+                await _budgetService.UpdateConsumptionAsync(line.AccountId, line.Debit, line.Credit);
 
             // success response
             return new

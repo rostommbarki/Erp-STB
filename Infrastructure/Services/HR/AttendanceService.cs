@@ -142,10 +142,14 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
         private async Task<AttendanceRecordResponseDTO> MapAsync(int id)
         {
-            var r = await _db.AttendanceRecords
-                .Include(a => a.Employee)
-                .FirstOrDefaultAsync(a => a.Id == id)!;
-            return MapRecordToDTO(r!);
+            var record = await _db.AttendanceRecords
+                .Include(r => r.Employee)
+                    .ThenInclude(e => e.User)
+                .Include(r => r.Employee)
+                    .ThenInclude(e => e.Department)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            return MapRecordToDTO(record!);
         }
 
         private static AttendanceRecordResponseDTO MapRecordToDTO(AttendanceRecord r) => new()

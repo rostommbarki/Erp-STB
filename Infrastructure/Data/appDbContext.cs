@@ -21,6 +21,7 @@ namespace ERP_Platform_API.Infrastructure.Data
         public DbSet<PasswordReset> PasswordResets { get; set; }
 
         // ─── HR Module DbSets ─────────────────────────────────────────────────────
+        public DbSet<Employee> Employees { get; set; }
         public DbSet<Department> Departments { get; set; }
         public DbSet<Agency> Agencies { get; set; }
         public DbSet<EmployeeHistory> EmployeeHistories { get; set; }
@@ -135,6 +136,17 @@ namespace ERP_Platform_API.Infrastructure.Data
             });
 
             // HR Module Configurations
+            modelBuilder.Entity<Employee>()
+                .HasOne(e => e.User)
+                .WithOne(u => u.Employee)
+                .HasForeignKey<Employee>(e => e.UserId)
+                .IsRequired(true)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Unique index to enforce one-to-one at DB level
+            modelBuilder.Entity<Employee>()
+                .HasIndex(e => e.UserId)
+                .IsUnique();
 
             modelBuilder.Entity<Department>()
                 .HasOne(d => d.ParentDepartment)
@@ -148,19 +160,19 @@ namespace ERP_Platform_API.Infrastructure.Data
                 .HasForeignKey(d => d.ManagerId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            modelBuilder.Entity<User>()
+            modelBuilder.Entity<Employee>()
                 .HasOne(e => e.Department)
                 .WithMany(d => d.Employees)
                 .HasForeignKey(e => e.DepartmentId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<User>()
+            modelBuilder.Entity<Employee>()
                 .HasOne(e => e.Agency)
                 .WithMany(a => a.Employees)
                 .HasForeignKey(e => e.AgencyId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            modelBuilder.Entity<User>()
+            modelBuilder.Entity<Employee>()
                 .HasOne(e => e.Manager)
                 .WithMany(e => e.Subordinates)
                 .HasForeignKey(e => e.ManagerId)
@@ -168,48 +180,54 @@ namespace ERP_Platform_API.Infrastructure.Data
 
             // Child Employee relationship
             modelBuilder.Entity<Child>()
-                .HasOne(c => c.User)
+                .HasOne(c => c.Employee)
                 .WithMany(u => u.Child)
-                .HasForeignKey(c => c.UserId)
+                .HasForeignKey(c => c.EmployeeId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             // User CNSS relationship
             modelBuilder.Entity<CNSS>()
-                .HasOne(c => c.User)
+                .HasOne(c => c.Employee)
                 .WithOne(u => u.CNSS)
-                .HasForeignKey<CNSS>(c => c.UserId)
+                .HasForeignKey<CNSS>(c => c.EmployeeId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            modelBuilder.Entity<User>()
+            modelBuilder.Entity<Employee>()
                 .HasIndex(e => e.CIN)
                 .IsUnique();
 
-            modelBuilder.Entity<User>()
+            modelBuilder.Entity<Employee>()
                 .Property(e => e.BaseSalary).HasPrecision(18, 3);
 
             modelBuilder.Entity<EmployeeHistory>()
-                .HasOne(h => h.User)
+                .HasOne(h => h.Employee)
                 .WithMany(e => e.Histories)
-                .HasForeignKey(h => h.UserId)
+                .HasForeignKey(h => h.EmployeeId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<LeaveBalance>()
-                .HasOne(b => b.User).WithMany(e => e.LeaveBalances).HasForeignKey(b => b.UserId)
+                .HasOne(b => b.Employee)
+                .WithMany(e => e.LeaveBalances)
+                .HasForeignKey(b => b.EmployeeId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<LeaveBalance>()
-                .HasOne(b => b.LeaveType).WithMany(lt => lt.Balances).HasForeignKey(b => b.LeaveTypeId)
+                .HasOne(b => b.LeaveType)
+                .WithMany(lt => lt.Balances)
+                .HasForeignKey(b => b.LeaveTypeId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<LeaveBalance>()
-                .HasIndex(b => new { b.UserId, b.LeaveTypeId, b.Year }).IsUnique();
+                .HasIndex(b => new { b.EmployeeId, b.LeaveTypeId, b.Year }).IsUnique();
 
             modelBuilder.Entity<LeaveBalance>().Property(b => b.AllocatedDays).HasPrecision(6, 1);
             modelBuilder.Entity<LeaveBalance>().Property(b => b.UsedDays).HasPrecision(6, 1);
             modelBuilder.Entity<LeaveBalance>().Property(b => b.PendingDays).HasPrecision(6, 1);
 
             modelBuilder.Entity<LeaveRequest>()
-                .HasOne(r => r.User).WithMany(e => e.LeaveRequests).HasForeignKey(r => r.UserId)
+                .HasOne(r => r.Employee)
+                .WithMany(e => e.LeaveRequests)
+                .HasForeignKey(r => r.EmployeeId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<LeaveRequest>()
@@ -233,18 +251,30 @@ namespace ERP_Platform_API.Infrastructure.Data
             );
 
             modelBuilder.Entity<AttendanceRecord>()
-                .HasOne(a => a.User).WithMany(e => e.AttendanceRecords).HasForeignKey(a => a.UserId)
+                .HasOne(a => a.Employee)
+                .WithMany(e => e.AttendanceRecords)
+                .HasForeignKey(a => a.EmployeeId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<AttendanceRecord>()
-                .HasIndex(a => new { a.UserId, a.Date }).IsUnique();
+                .HasIndex(a => new { a.EmployeeId, a.Date })
+                .IsUnique();
 
             modelBuilder.Entity<Payslip>()
-                .HasOne(p => p.User).WithMany(e => e.Payslips).HasForeignKey(p => p.UserId)
+                .HasOne(p => p.Employee)
+                .WithMany(e => e.Payslips)
+                .HasForeignKey(p => p.EmployeeId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<Payslip>()
-                .HasIndex(p => new { p.UserId, p.Month, p.Year }).IsUnique();
+                .HasOne(p => p.JournalEntry)
+                .WithMany()
+                .HasForeignKey(p => p.JournalEntryId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Payslip>()
+                .HasIndex(p => new { p.EmployeeId, p.Month, p.Year })
+                .IsUnique();
 
             foreach (var prop in new[] { nameof(Payslip.BaseSalary), nameof(Payslip.OvertimePay),
                 nameof(Payslip.AbsenceDeduction), nameof(Payslip.CnssEmployee), nameof(Payslip.CnssEmployer),
@@ -254,23 +284,31 @@ namespace ERP_Platform_API.Infrastructure.Data
             }
 
             modelBuilder.Entity<EvaluationForm>()
-                .HasOne(f => f.Template).WithMany(t => t.EvaluationForms).HasForeignKey(f => f.TemplateId)
+                .HasOne(f => f.Template)
+                .WithMany(t => t.EvaluationForms)
+                .HasForeignKey(f => f.TemplateId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<EvaluationForm>()
-                .HasOne(f => f.User).WithMany(e => e.EvaluationForms).HasForeignKey(f => f.UserId)
+                .HasOne(f => f.Employee)
+                .WithMany(e => e.EvaluationForms)
+                .HasForeignKey(f => f.EmployeeId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<EvaluationForm>()
-                .HasOne(f => f.Evaluator).WithMany().HasForeignKey(f => f.EvaluatorId)
+                .HasOne(f => f.Evaluator)
+                .WithMany()
+                .HasForeignKey(f => f.EvaluatorId)
                 .OnDelete(DeleteBehavior.SetNull);
 
             modelBuilder.Entity<EvaluationForm>()
-                .HasOne(f => f.HRValidator).WithMany().HasForeignKey(f => f.HRValidatorId)
+                .HasOne(f => f.HRValidator)
+                .WithMany()
+                .HasForeignKey(f => f.HRValidatorId)
                 .OnDelete(DeleteBehavior.SetNull);
 
             modelBuilder.Entity<EvaluationForm>()
-                .HasIndex(f => new { f.UserId, f.EvaluationYear }).IsUnique();
+                .HasIndex(f => new { f.EmployeeId, f.EvaluationYear }).IsUnique();
 
             modelBuilder.Entity<EvaluationForm>().Property(f => f.SelfEvalScore).HasPrecision(5, 2);
             modelBuilder.Entity<EvaluationForm>().Property(f => f.ManagerScore).HasPrecision(5, 2);

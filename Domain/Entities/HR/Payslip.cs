@@ -1,9 +1,12 @@
+using ERP_Platform_API.Domain.Entities.Finance;
+
 namespace ERP_Platform_API.Domain.Entities.HR
 {
     public class Payslip : BaseEntity
     {
         public int Id { get; set; }
-        public int UserId { get; set; }
+        public int EmployeeId { get; set; }
+        public int? JournalEntryId { get; set; }
         public int Month { get; set; }   // 1–12
         public int Year { get; set; }
 
@@ -29,8 +32,10 @@ namespace ERP_Platform_API.Domain.Entities.HR
 
         public string? PdfFilePath { get; set; }
         public bool IsGenerated { get; set; } = false;
+        public bool IsPostedToGL { get; set; } = false;
 
         // Navigation
-        public User User { get; set; } = null!;
+        public Employee Employee { get; set; } = null!;
+        public JournalEntry? JournalEntry { get; set; }
     }
 }

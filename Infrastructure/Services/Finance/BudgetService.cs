@@ -552,8 +552,14 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
         {
             // Fetch finance managers to notify
             var financeManagers = await _db.Users
+                .Include(u => u.Employee)
                 .Where(u => u.Role.Name == "FinanceDirector" || u.Role.Name == "Admin")
-                .Select(u => new { u.Email, u.FirstName })
+                .Select(u => new {
+                    u.Email,
+                    DisplayName = u.Employee != null
+                        ? u.Employee.PositionTitle + " " + u.FirstName + " " + u.LastName
+                        : u.FirstName + " " + u.LastName
+                })
                 .ToListAsync();
 
             var thresholdPercent = (int)threshold;

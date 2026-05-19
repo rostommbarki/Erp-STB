@@ -1,12 +1,12 @@
 using ERP_Platform_API.Application.Enums.HR;
 using ERP_Platform_API.Application.Interfaces.Payroll;
-using ERP_Platform_API.Domain.Entities;
+using ERP_Platform_API.Domain.Entities.HR;
 
 namespace ERP_Platform_API.Infrastructure.Helpers
 {
     public class FamilyDeductionCalculator : IFamilyDeductionCalculator
     {
-        public decimal CalculateAnnualDeduction(User employee)
+        public decimal CalculateAnnualDeduction(Employee employee)
         {
             decimal deduction = 0;
 

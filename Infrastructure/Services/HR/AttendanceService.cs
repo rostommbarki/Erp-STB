@@ -17,7 +17,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<AttendanceRecordResponseDTO> ClockInAsync(ClockInDTO dto)
         {
             var existing = await _db.AttendanceRecords
-                .FirstOrDefaultAsync(a => a.UserId == dto.EmployeeId && a.Date == dto.Date);
+                .FirstOrDefaultAsync(a => a.EmployeeId == dto.EmployeeId 
+                            && a.Date == dto.Date);
 
             if (existing != null)
                 throw new InvalidOperationException($"Employee {dto.EmployeeId} already has a clock-in for {dto.Date}.");
@@ -28,7 +29,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             var record = new AttendanceRecord
             {
-                UserId = dto.EmployeeId,
+                EmployeeId = dto.EmployeeId,
                 Date = dto.Date,
                 ClockIn = dto.ClockIn,
                 LateMinutes = lateMinutes,
@@ -45,7 +46,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<AttendanceRecordResponseDTO> ClockOutAsync(ClockOutDTO dto)
         {
             var record = await _db.AttendanceRecords
-                .FirstOrDefaultAsync(a => a.UserId == dto.EmployeeId && a.Date == dto.Date)
+                .FirstOrDefaultAsync(a => a.EmployeeId == dto.EmployeeId 
+                        && a.Date == dto.Date)
                 ?? throw new KeyNotFoundException($"No clock-in found for employee {dto.EmployeeId} on {dto.Date}.");
 
             if (record.ClockOut.HasValue)
@@ -65,8 +67,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var today = DateOnly.FromDateTime(DateTime.Today);
             var record = await _db.AttendanceRecords
-                .Include(a => a.User)
-                .FirstOrDefaultAsync(a => a.UserId == employeeId && a.Date == today);
+                .Include(a => a.Employee)
+                .FirstOrDefaultAsync(a => a.EmployeeId == employeeId && a.Date == today);
             return record == null ? null : await MapAsync(record.Id);
         }
 
@@ -76,8 +78,10 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 ?? throw new KeyNotFoundException($"Employee {employeeId} not found.");
 
             var records = await _db.AttendanceRecords
-                .Include(a => a.User)
-                .Where(a => a.UserId == employeeId && a.Date.Year == year && a.Date.Month == month)
+                .Include(a => a.Employee)
+                .Where(a => a.EmployeeId == employeeId 
+                        && a.Date.Year == year 
+                        && a.Date.Month == month)
                 .OrderBy(a => a.Date)
                 .ToListAsync();
 
@@ -104,7 +108,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             var department = await _db.Departments.FindAsync(departmentId)
                 ?? throw new KeyNotFoundException($"Department {departmentId} not found.");
 
-            var employees = await _db.Users
+            var employees = await _db.Employees
                 .Where(e => e.DepartmentId == departmentId)
                 .ToListAsync();
 
@@ -125,8 +129,9 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<IEnumerable<AttendanceRecordResponseDTO>> GetEmployeeAttendanceAsync(int employeeId, DateOnly from, DateOnly to)
         {
             var records = await _db.AttendanceRecords
-                .Include(a => a.User)
-                .Where(a => a.UserId == employeeId && a.Date >= from && a.Date <= to)
+                .Include(a => a.Employee)
+                .Where(a => a.EmployeeId == employeeId 
+                        && a.Date >= from && a.Date <= to)
                 .OrderBy(a => a.Date)
                 .ToListAsync();
             return records.Select(MapRecordToDTO);
@@ -137,7 +142,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         private async Task<AttendanceRecordResponseDTO> MapAsync(int id)
         {
             var r = await _db.AttendanceRecords
-                .Include(a => a.User)
+                .Include(a => a.Employee)
                 .FirstOrDefaultAsync(a => a.Id == id)!;
             return MapRecordToDTO(r!);
         }
@@ -145,8 +150,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         private static AttendanceRecordResponseDTO MapRecordToDTO(AttendanceRecord r) => new()
         {
             Id = r.Id,
-            EmployeeId = r.UserId,
-            EmployeeName = r.User != null ? $"{r.User.FirstName} {r.User.LastName}" : string.Empty,
+            EmployeeId = r.EmployeeId,
+            EmployeeName = r.Employee != null ? $"{r.Employee.User.FirstName} {r.Employee.User.LastName}" : string.Empty,
             Date = r.Date,
             ClockIn = r.ClockIn,
             ClockOut = r.ClockOut,

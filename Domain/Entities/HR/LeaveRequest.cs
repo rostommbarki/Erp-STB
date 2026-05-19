@@ -5,7 +5,7 @@ namespace ERP_Platform_API.Domain.Entities.HR
     public class LeaveRequest : BaseEntity
     {
         public int Id { get; set; }
-        public int UserId { get; set; }
+        public int EmployeeId { get; set; }
         public int LeaveTypeId { get; set; }
         public DateOnly StartDate { get; set; }
         public DateOnly EndDate { get; set; }
@@ -23,9 +23,9 @@ namespace ERP_Platform_API.Domain.Entities.HR
         public DateTime? HRActionAt { get; set; }
 
         // Navigation
-        public User User { get; set; } = null!;
+        public Employee Employee { get; set; } = null!;
         public LeaveType LeaveType { get; set; } = null!;
-        public User? Manager { get; set; }
-        public User? HR { get; set; }
+        public Employee? Manager { get; set; }
+        public Employee? HR { get; set; }
     }
 }

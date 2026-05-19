@@ -3,7 +3,7 @@ namespace ERP_Platform_API.Domain.Entities.HR
     public class AttendanceRecord : BaseEntity
     {
         public int Id { get; set; }
-        public int UserId { get; set; }
+        public int EmployeeId { get; set; }
         public DateOnly Date { get; set; }
         public TimeOnly? ClockIn { get; set; }
         public TimeOnly? ClockOut { get; set; }
@@ -17,6 +17,6 @@ namespace ERP_Platform_API.Domain.Entities.HR
         public string? Notes { get; set; }
 
         // Navigation
-        public User User { get; set; } = null!;
+        public Employee Employee { get; set; } = null!;
     }
 }

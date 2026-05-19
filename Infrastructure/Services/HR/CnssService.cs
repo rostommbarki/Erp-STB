@@ -15,17 +15,17 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         // Add CNSS details to an employee
         public async Task<object> AddCnssDetailsAsync(AddCnssDetailsDTO dto)
         {
-            var employee = await _db.Users.FindAsync(dto.UserId) 
+            var employee = await _db.Users.FindAsync(dto.EmployeeId) 
                 ?? throw new KeyNotFoundException("Employee not found");
 
-            var existing = await _db.CNSS.FirstOrDefaultAsync(c => c.UserId == dto.UserId);
+            var existing = await _db.CNSS.FirstOrDefaultAsync(c => c.EmployeeId == dto.EmployeeId);
 
             if (existing != null)
                 throw new InvalidOperationException("CNSS details already exist for this employee.");
 
             var newCnssDetails = new CNSS
             {
-                UserId = dto.UserId,
+                EmployeeId = dto.EmployeeId,
                 SocialSecurityNumber = dto.SocialSecurityNumber,
                 EmployerRegistrationNumber = dto.EmployerRegistrationNumber,
                 CreatedAt = DateTime.UtcNow,
@@ -43,7 +43,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 data = new
                 {
                     Id = newCnssDetails.Id,
-                    EmployeeId = newCnssDetails.UserId
+                    EmployeeId = newCnssDetails.EmployeeId
                 }
             };
         }
@@ -67,7 +67,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 data = new
                 {
                     cnss.Id,
-                    cnss.UserId
+                    cnss.EmployeeId
                 }
             };
         }

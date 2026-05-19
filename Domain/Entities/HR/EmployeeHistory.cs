@@ -5,7 +5,7 @@ namespace ERP_Platform_API.Domain.Entities.HR
     public class EmployeeHistory : BaseEntity
     {
         public int Id { get; set; }
-        public int UserId { get; set; }
+        public int EmployeeId { get; set; }
         public EmployeeHistoryType ChangeType { get; set; }
         public string? PreviousValue { get; set; }
         public string? NewValue { get; set; }
@@ -13,6 +13,6 @@ namespace ERP_Platform_API.Domain.Entities.HR
         public string? Note { get; set; }
 
         // Navigation
-        public User User { get; set; } = null!;
+        public Employee Employee { get; set; } = null!;
     }
 }

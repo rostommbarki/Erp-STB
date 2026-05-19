@@ -17,9 +17,9 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<object> AddEmployeeChildrenAsync(AddChildrenDTO dto)
         {
             // Check employee exists
-            var employee = await _db.Users
+            var employee = await _db.Employees
                 .Include(u => u.Child)
-                .FirstOrDefaultAsync(u => u.Id == dto.UserId)
+                .FirstOrDefaultAsync(u => u.Id == dto.EmployeeId)
                 ?? throw new KeyNotFoundException("Employee not found.");
 
             // Child Count
@@ -43,7 +43,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             // Build child record
             var child = new Child
             {
-                UserId = dto.UserId,
+                EmployeeId = dto.EmployeeId,
                 Type = (ChildType)dto.ChildTypeId,
                 BirthDate = dto.BirthDate,
                 InCharge = dto.InCharge,
@@ -62,7 +62,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 data = new
                 {
                     child.Id,
-                    child.UserId,
+                    child.EmployeeId,
                     Type = child.Type.ToString(),
                     child.BirthDate,
                     child.InCharge
@@ -77,12 +77,12 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 ?? throw new KeyNotFoundException("Employee not found.");
 
             var children = await _db.Child
-                .Where(c => c.UserId == userId)
+                .Where(c => c.EmployeeId == userId)
                 .OrderBy(c => c.BirthDate)
                 .Select(c => new
                 {
                     c.Id,
-                    c.UserId,
+                    c.EmployeeId,
                     Type = c.Type.ToString(),
                     c.BirthDate,
                     c.InCharge
@@ -116,14 +116,14 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 ?? throw new KeyNotFoundException("Child not found.");
 
             // Apply updates only if values have changed
-            if (dto.UserId != null)
+            if (dto.EmployeeId != null)
             {
-                var exists = await _db.Users.AnyAsync(u => u.Id == dto.UserId);
+                var exists = await _db.Users.AnyAsync(u => u.Id == dto.EmployeeId);
 
                 if (!exists)
                     throw new KeyNotFoundException("Employee not found.");
 
-                child.UserId = dto.UserId.Value;
+                child.EmployeeId = dto.EmployeeId.Value;
             }
             child.Type = (ChildType)dto.ChildTypeId;
             child.BirthDate = dto.BirthDate;
@@ -139,7 +139,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 data = new
                 {
                     child.Id,
-                    child.UserId,
+                    child.EmployeeId,
                     Type = child.Type.ToString(),
                     child.BirthDate,
                     child.InCharge

@@ -12,10 +12,10 @@ namespace ERP_Platform_API.Domain.Entities.HR
 
         // Manager of this department (nullable — may not be assigned yet)
         public int? ManagerId { get; set; }
-        public User? Manager { get; set; }
+        public Employee? Manager { get; set; }
 
         // Navigation
         public ICollection<Department> SubDepartments { get; set; } = [];
-        public ICollection<User> Employees { get; set; } = [];
+        public ICollection<Employee> Employees { get; set; } = [];
     }
 }

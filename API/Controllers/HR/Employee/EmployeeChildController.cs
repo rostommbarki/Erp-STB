@@ -17,7 +17,7 @@ namespace ERP_Platform_API.API.Controllers.HR.Employee
         public async Task<IActionResult> AddChild([FromBody] AddChildrenDTO dto)
         {
             var result = await _svc.AddEmployeeChildrenAsync(dto);
-            var userId = dto.UserId;
+            var userId = dto.EmployeeId;
             return CreatedAtAction(nameof(AddChild), new { userId }, result);
         }
 

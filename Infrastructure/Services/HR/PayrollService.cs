@@ -29,7 +29,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
         public async Task<PayslipResponseDTO> GeneratePayslipAsync(PayslipGenerateDTO dto)
         {
-            var employee = await _db.Users
+            var employee = await _db.Employees
                 .Include(e => e.Department)
                 .Include(e => e.Child)
                 .FirstOrDefaultAsync(e => e.Id == dto.EmployeeId)
@@ -37,7 +37,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             // Attendance 
             var attendanceRecords = await _db.AttendanceRecords
-                .Where(a => a.UserId == dto.EmployeeId
+                .Where(a => a.EmployeeId == dto.EmployeeId
                         && a.Date.Year == dto.Year
                         && a.Date.Month == dto.Month)
                 .ToListAsync();
@@ -90,7 +90,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             // Persist (Upsert)
             var existing = await _db.Payslips
-                .FirstOrDefaultAsync(p => p.UserId == dto.EmployeeId
+                .FirstOrDefaultAsync(p => p.EmployeeId == dto.EmployeeId
                                     && p.Month == dto.Month
                                     && p.Year == dto.Year);
 
@@ -107,7 +107,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             {
                 var payslip = new Payslip
                 {
-                    UserId = dto.EmployeeId,
+                    EmployeeId = dto.EmployeeId,
                     Month = dto.Month,
                     Year = dto.Year,
                     BaseSalary = baseSalary,
@@ -133,8 +133,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             await _db.SaveChangesAsync();
 
             var saved = await _db.Payslips
-                .Include(p => p.User).ThenInclude(e => e.Department)
-                .FirstAsync(p => p.UserId == dto.EmployeeId
+                .Include(p => p.Employee).ThenInclude(e => e.Department)
+                .FirstAsync(p => p.EmployeeId == dto.EmployeeId
                             && p.Month == dto.Month
                             && p.Year == dto.Year);
 
@@ -143,7 +143,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<PayslipResponseDTO> GetPayslipByIdAsync(int id)
         {
             var payslip = await _db.Payslips
-                .Include(p => p.User).ThenInclude(e => e.Department)
+                .Include(p => p.Employee).ThenInclude(e => e.Department)
                 .FirstOrDefaultAsync(p => p.Id == id)
                 ?? throw new KeyNotFoundException($"Payslip {id} not found.");
             return MapPayslipToDTO(payslip);
@@ -152,8 +152,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<IEnumerable<PayslipResponseDTO>> GetPayslipsByEmployeeAsync(int employeeId)
         {
             var payslips = await _db.Payslips
-                .Include(p => p.User).ThenInclude(e => e.Department)
-                .Where(p => p.UserId == employeeId)
+                .Include(p => p.Employee).ThenInclude(e => e.Department)
+                .Where(p => p.EmployeeId == employeeId)
                 .OrderByDescending(p => p.Year).ThenByDescending(p => p.Month)
                 .ToListAsync();
             return payslips.Select(MapPayslipToDTO);
@@ -162,7 +162,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<PayrollSummaryDTO> GetMonthlySummaryAsync(int year, int month)
         {
             var payslips = await _db.Payslips
-                .Include(p => p.User).ThenInclude(e => e.Department)
+                .Include(p => p.Employee).ThenInclude(e => e.Department)
                 .Where(p => p.Year == year && p.Month == month)
                 .ToListAsync();
 
@@ -183,7 +183,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<byte[]> GeneratePayslipPdfAsync(int payslipId)
         {
             var payslip = await _db.Payslips
-                .Include(p => p.User).ThenInclude(e => e.Department)
+                .Include(p => p.Employee).ThenInclude(e => e.Department)
                 .FirstOrDefaultAsync(p => p.Id == payslipId)
                 ?? throw new KeyNotFoundException($"Payslip {payslipId} not found.");
 
@@ -217,14 +217,14 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                         {
                             row.RelativeItem().Column(c =>
                             {
-                                c.Item().Text($"Employé : {payslip.User.FirstName} {payslip.User.LastName}").SemiBold();
-                                c.Item().Text($"Poste : {payslip.User.PositionTitle}");
-                                c.Item().Text($"Département : {payslip.User.Department?.Name}");
+                                c.Item().Text($"Employé : {payslip.Employee.User.FirstName} {payslip.Employee.User.LastName}").SemiBold();
+                                c.Item().Text($"Poste : {payslip.Employee.PositionTitle}");
+                                c.Item().Text($"Département : {payslip.Employee.Department?.Name}");
                             });
                             row.RelativeItem().Column(c =>
                             {
-                                c.Item().Text($"CIN : {payslip.User.CIN}");
-                                c.Item().Text($"Date d'embauche : {payslip.User.HireDate:dd/MM/yyyy}");
+                                c.Item().Text($"CIN : {payslip.Employee.CIN}");
+                                c.Item().Text($"Date d'embauche : {payslip.Employee.HireDate:dd/MM/yyyy}");
                                 c.Item().Text($"Période : {GetMonthName(payslip.Month)} {payslip.Year}");
                             });
                         });
@@ -310,7 +310,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             // Save to disk
             var dir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "payslips");
             Directory.CreateDirectory(dir);
-            var fileName = $"payslip_{payslip.UserId}_{payslip.Year}_{payslip.Month:D2}.pdf";
+            var fileName = $"payslip_{payslip.EmployeeId}_{payslip.Year}_{payslip.Month:D2}.pdf";
             await File.WriteAllBytesAsync(Path.Combine(dir, fileName), pdfBytes);
 
             payslip.PdfFilePath = $"/uploads/payslips/{fileName}";
@@ -379,10 +379,10 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         private static PayslipResponseDTO MapPayslipToDTO(Payslip p) => new()
         {
             Id = p.Id,
-            EmployeeId = p.UserId,
-            EmployeeName = $"{p.User?.FirstName} {p.User?.LastName}",
-            PositionTitle = p.User?.PositionTitle ?? string.Empty,
-            DepartmentName = p.User?.Department?.Name ?? string.Empty,
+            EmployeeId = p.EmployeeId,
+            EmployeeName = $"{p.Employee.User?.FirstName} {p.Employee.User?.LastName}",
+            PositionTitle = p.Employee?.PositionTitle ?? string.Empty,
+            DepartmentName = p.Employee?.Department?.Name ?? string.Empty,
             Month = p.Month,
             Year = p.Year,
             BaseSalary = p.BaseSalary,

@@ -40,14 +40,15 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<EvaluationFormResponseDTO> CreateEvaluationFormAsync(EvaluationFormCreateDTO dto)
         {
             var alreadyExists = await _db.EvaluationForms.AnyAsync(f =>
-                f.UserId == dto.EmployeeId && f.EvaluationYear == dto.EvaluationYear);
+                f.EmployeeId == dto.EmployeeId 
+                && f.EvaluationYear == dto.EvaluationYear);
             if (alreadyExists)
                 throw new InvalidOperationException($"Evaluation form for employee {dto.EmployeeId} for year {dto.EvaluationYear} already exists.");
 
             var form = new EvaluationForm
             {
                 TemplateId = dto.TemplateId,
-                UserId = dto.EmployeeId,
+                EmployeeId = dto.EmployeeId,
                 EvaluatorId = dto.EvaluatorId,
                 EvaluationYear = dto.EvaluationYear,
                 CurrentStep = EvaluationStep.SelfEvaluation,
@@ -65,8 +66,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var forms = await _db.EvaluationForms
                 .Include(f => f.Template)
-                .Include(f => f.User)
-                .Where(f => f.UserId == employeeId)
+                .Include(f => f.Employee)
+                .Where(f => f.EmployeeId == employeeId)
                 .OrderByDescending(f => f.EvaluationYear)
                 .ToListAsync();
             return forms.Select(MapFormToDTO);
@@ -76,7 +77,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var query = _db.EvaluationForms
                 .Include(f => f.Template)
-                .Include(f => f.User)
+                .Include(f => f.Employee)
                 .AsQueryable();
             if (year.HasValue) query = query.Where(f => f.EvaluationYear == year);
             var forms = await query.OrderByDescending(f => f.EvaluationYear).ToListAsync();
@@ -88,7 +89,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             var form = await _db.EvaluationForms.FindAsync(formId)
                 ?? throw new KeyNotFoundException("Evaluation form not found.");
 
-            if (form.UserId != employeeId)
+            if (form.EmployeeId != employeeId)
                 throw new UnauthorizedAccessException("You can only submit your own self-evaluation.");
 
             if (form.CurrentStep != EvaluationStep.SelfEvaluation)
@@ -149,7 +150,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var form = await _db.EvaluationForms
                 .Include(f => f.Template)
-                .Include(f => f.User)
+                .Include(f => f.Employee)
                 .FirstOrDefaultAsync(f => f.Id == id)
                 ?? throw new KeyNotFoundException("Evaluation form not found.");
             return MapFormToDTO(form);
@@ -158,8 +159,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         private static EvaluationFormResponseDTO MapFormToDTO(EvaluationForm f) => new()
         {
             Id = f.Id,
-            EmployeeId = f.UserId,
-            EmployeeName = f.User != null ? $"{f.User.FirstName} {f.User.LastName}" : string.Empty,
+            EmployeeId = f.EmployeeId,
+            EmployeeName = f.Employee != null ? $"{f.Employee.User.FirstName} {f.Employee.User.LastName}" : string.Empty,
             TemplateId = f.TemplateId,
             TemplateName = f.Template?.Name ?? string.Empty,
             EvaluationYear = f.EvaluationYear,

@@ -76,7 +76,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             ParentDepartmentId = d.ParentDepartmentId,
             ParentDepartmentName = d.ParentDepartment?.Name,
             ManagerId = d.ManagerId,
-            ManagerName = d.Manager != null ? $"{d.Manager.FirstName} {d.Manager.LastName}" : null,
+            ManagerName = d.Manager != null ? $"{d.Manager.User.FirstName} {d.Manager.User.LastName}" : null,
             EmployeeCount = d.Employees?.Count ?? 0,
             CreatedAt = d.CreatedAt
         };

@@ -99,7 +99,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             var request = new LeaveRequest
             {
-                UserId = employeeId,
+                EmployeeId = employeeId,
                 LeaveTypeId = dto.LeaveTypeId,
                 StartDate = dto.StartDate,
                 EndDate = dto.EndDate,
@@ -124,11 +124,11 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<IEnumerable<LeaveRequestResponseDTO>> GetAllLeaveRequestsAsync(int? employeeId = null, string? status = null)
         {
             var query = _db.LeaveRequests
-                .Include(r => r.User)
+                .Include(r => r.Employee)
                 .Include(r => r.LeaveType)
                 .AsQueryable();
 
-            if (employeeId.HasValue) query = query.Where(r => r.UserId == employeeId);
+            if (employeeId.HasValue) query = query.Where(r => r.EmployeeId == employeeId);
             if (!string.IsNullOrEmpty(status) && Enum.TryParse<LeaveStatus>(status, true, out var s))
                 query = query.Where(r => r.Status == s);
 
@@ -166,7 +166,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             request.HRActionAt = DateTime.UtcNow;
 
             // Move from pending to used
-            var balance = await GetOrCreateBalanceAsync(request.UserId, request.LeaveTypeId, request.StartDate.Year);
+            var balance = await GetOrCreateBalanceAsync(request.EmployeeId, request.LeaveTypeId, request.StartDate.Year);
             balance.PendingDays -= request.TotalDays;
             balance.UsedDays += request.TotalDays;
 
@@ -185,7 +185,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             // Release pending days
             if (request.Status == LeaveStatus.Pending || request.Status == LeaveStatus.ApprovedByManager)
             {
-                var balance = await GetOrCreateBalanceAsync(request.UserId, request.LeaveTypeId, request.StartDate.Year);
+                var balance = await GetOrCreateBalanceAsync(request.EmployeeId, request.LeaveTypeId, request.StartDate.Year);
                 balance.PendingDays -= request.TotalDays;
             }
 
@@ -200,7 +200,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             var request = await _db.LeaveRequests.FindAsync(requestId)
                 ?? throw new KeyNotFoundException("Leave request not found.");
 
-            if (request.UserId != employeeId)
+            if (request.EmployeeId != employeeId)
                 throw new UnauthorizedAccessException("You can only cancel your own requests.");
 
             if (request.Status == LeaveStatus.ApprovedByHR)
@@ -208,7 +208,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             if (request.Status == LeaveStatus.Pending || request.Status == LeaveStatus.ApprovedByManager)
             {
-                var balance = await GetOrCreateBalanceAsync(request.UserId, request.LeaveTypeId, request.StartDate.Year);
+                var balance = await GetOrCreateBalanceAsync(request.EmployeeId, request.LeaveTypeId, request.StartDate.Year);
                 balance.PendingDays -= request.TotalDays;
             }
 
@@ -224,7 +224,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             var targetYear = year ?? DateTime.UtcNow.Year;
             var balances = await _db.LeaveBalances
                 .Include(b => b.LeaveType)
-                .Where(b => b.UserId == employeeId && b.Year == targetYear)
+                .Where(b => b.EmployeeId == employeeId && b.Year == targetYear)
                 .ToListAsync();
 
             // Auto-initialize if empty (ensures user always sees defaults)
@@ -233,7 +233,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 await InitializeLeaveBalancesAsync(employeeId, targetYear);
                 balances = await _db.LeaveBalances
                     .Include(b => b.LeaveType)
-                    .Where(b => b.UserId == employeeId && b.Year == targetYear)
+                    .Where(b => b.EmployeeId == employeeId && b.Year == targetYear)
                     .ToListAsync();
             }
 
@@ -255,13 +255,13 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             foreach (var lt in leaveTypes)
             {
                 var exists = await _db.LeaveBalances.AnyAsync(b =>
-                    b.UserId == employeeId && b.LeaveTypeId == lt.Id && b.Year == year);
+                    b.EmployeeId == employeeId && b.LeaveTypeId == lt.Id && b.Year == year);
 
                 if (!exists)
                 {
                     _db.LeaveBalances.Add(new LeaveBalance
                     {
-                        UserId = employeeId,
+                        EmployeeId = employeeId,
                         LeaveTypeId = lt.Id,
                         Year = year,
                         AllocatedDays = lt.AnnualAllowanceDays,
@@ -282,9 +282,9 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             var targetYear = year ?? DateTime.UtcNow.Year;
 
             var query = _db.LeaveRequests
-                .Include(r => r.User)
+                .Include(r => r.Employee)
                 .Include(r => r.LeaveType)
-                .Where(r => r.User.DepartmentId == departmentId
+                .Where(r => r.Employee.DepartmentId == departmentId
                          && r.StartDate.Year == targetYear
                          && (r.Status == LeaveStatus.ApprovedByManager || r.Status == LeaveStatus.ApprovedByHR));
 
@@ -294,8 +294,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             var requests = await query.ToListAsync();
             return requests.Select(r => new TeamCalendarEntryDTO
             {
-                EmployeeId = r.UserId,
-                EmployeeName = $"{r.User.FirstName} {r.User.LastName}",
+                EmployeeId = r.EmployeeId,
+                EmployeeName = $"{r.Employee.User.FirstName} {r.Employee.User.LastName}",
                 StartDate = r.StartDate,
                 EndDate = r.EndDate,
                 LeaveTypeName = r.LeaveType.Name,
@@ -324,14 +324,16 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         private async Task<LeaveBalance> GetOrCreateBalanceAsync(int employeeId, int leaveTypeId, int year)
         {
             var balance = await _db.LeaveBalances
-                .FirstOrDefaultAsync(b => b.UserId == employeeId && b.LeaveTypeId == leaveTypeId && b.Year == year);
+                .FirstOrDefaultAsync(b => b.EmployeeId == employeeId 
+                        && b.LeaveTypeId == leaveTypeId 
+                        && b.Year == year);
 
             if (balance == null)
             {
                 var lt = await _db.LeaveTypes.FindAsync(leaveTypeId)!;
                 balance = new LeaveBalance
                 {
-                    UserId = employeeId,
+                    EmployeeId = employeeId,
                     LeaveTypeId = leaveTypeId,
                     Year = year,
                     AllocatedDays = lt?.AnnualAllowanceDays ?? 0,
@@ -349,7 +351,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         private async Task<LeaveRequestResponseDTO> MapRequestToResponseAsync(int id)
         {
             var r = await _db.LeaveRequests
-                .Include(x => x.User)
+                .Include(x => x.Employee)
                 .Include(x => x.LeaveType)
                 .FirstOrDefaultAsync(x => x.Id == id)
                 ?? throw new KeyNotFoundException("Leave request not found.");
@@ -359,8 +361,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         private static LeaveRequestResponseDTO MapRequestToDTO(LeaveRequest r) => new()
         {
             Id = r.Id,
-            EmployeeId = r.UserId,
-            EmployeeName = $"{r.User?.FirstName} {r.User?.LastName}",
+            EmployeeId = r.EmployeeId,
+            EmployeeName = $"{r.Employee.User?.FirstName} {r.Employee.User?.LastName}",
             LeaveTypeId = r.LeaveTypeId,
             LeaveTypeName = r.LeaveType?.Name ?? string.Empty,
             StartDate = r.StartDate,

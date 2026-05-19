@@ -33,6 +33,9 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("EmployerRegistrationNumber")
                         .HasColumnType("text");
 
@@ -43,18 +46,15 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId")
+                        .IsUnique();
 
                     b.HasIndex("EmployerRegistrationNumber")
                         .IsUnique();
 
                     b.HasIndex("SocialSecurityNumber")
-                        .IsUnique();
-
-                    b.HasIndex("UserId")
                         .IsUnique();
 
                     b.ToTable("CNSS");
@@ -74,6 +74,9 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("InCharge")
                         .HasColumnType("boolean");
 
@@ -83,12 +86,9 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("EmployeeId");
 
                     b.ToTable("Child");
                 });
@@ -687,6 +687,9 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("LateMinutes")
                         .HasColumnType("integer");
 
@@ -699,12 +702,9 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId", "Date")
+                    b.HasIndex("EmployeeId", "Date")
                         .IsUnique();
 
                     b.ToTable("AttendanceRecords");
@@ -746,6 +746,89 @@ namespace ERP_Platform_API.Migrations
                     b.ToTable("Departments");
                 });
 
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Employee", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("AgencyId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("BaseSalary")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<string>("CIN")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Category")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ContractEndDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ContractType")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("DepartmentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Gender")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("HireDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsHeadOfFamily")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("ManagerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Phone")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PhotoPath")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PositionTitle")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AgencyId");
+
+                    b.HasIndex("CIN")
+                        .IsUnique();
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("ManagerId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Employees");
+                });
+
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.EmployeeHistory", b =>
                 {
                     b.Property<int>("Id")
@@ -763,6 +846,9 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("EffectiveDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("NewValue")
                         .HasColumnType("text");
 
@@ -775,12 +861,9 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("EmployeeId");
 
                     b.ToTable("EmployeeHistories");
                 });
@@ -797,6 +880,9 @@ namespace ERP_Platform_API.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("CurrentStep")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("EmployeeId")
                         .HasColumnType("integer");
 
                     b.Property<int>("EvaluationYear")
@@ -850,9 +936,6 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
                     b.HasIndex("EvaluatorId");
@@ -861,7 +944,7 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasIndex("TemplateId");
 
-                    b.HasIndex("UserId", "EvaluationYear")
+                    b.HasIndex("EmployeeId", "EvaluationYear")
                         .IsUnique();
 
                     b.ToTable("EvaluationForms");
@@ -912,6 +995,9 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("LeaveTypeId")
                         .HasColumnType("integer");
 
@@ -926,9 +1012,6 @@ namespace ERP_Platform_API.Migrations
                         .HasPrecision(6, 1)
                         .HasColumnType("numeric(6,1)");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
                     b.Property<int>("Year")
                         .HasColumnType("integer");
 
@@ -936,7 +1019,7 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasIndex("LeaveTypeId");
 
-                    b.HasIndex("UserId", "LeaveTypeId", "Year")
+                    b.HasIndex("EmployeeId", "LeaveTypeId", "Year")
                         .IsUnique();
 
                     b.ToTable("LeaveBalances");
@@ -952,6 +1035,9 @@ namespace ERP_Platform_API.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("integer");
 
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
@@ -996,18 +1082,15 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
 
                     b.HasIndex("HRId");
 
                     b.HasIndex("LeaveTypeId");
 
                     b.HasIndex("ManagerId");
-
-                    b.HasIndex("UserId");
 
                     b.ToTable("LeaveRequests");
                 });
@@ -1116,6 +1199,9 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("integer");
+
                     b.Property<decimal>("GrossSalary")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
@@ -1126,6 +1212,12 @@ namespace ERP_Platform_API.Migrations
 
                     b.Property<bool>("IsGenerated")
                         .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPostedToGL")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("JournalEntryId")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Month")
                         .HasColumnType("integer");
@@ -1151,9 +1243,6 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
                     b.Property<int>("WorkedDays")
                         .HasColumnType("integer");
 
@@ -1162,7 +1251,9 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId", "Month", "Year")
+                    b.HasIndex("JournalEntryId");
+
+                    b.HasIndex("EmployeeId", "Month", "Year")
                         .IsUnique();
 
                     b.ToTable("Payslips");
@@ -1389,36 +1480,8 @@ namespace ERP_Platform_API.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Address")
-                        .HasColumnType("text");
-
-                    b.Property<int?>("AgencyId")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal?>("BaseSalary")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("numeric(18,3)");
-
-                    b.Property<string>("CIN")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Category")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime?>("ContractEndDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int?>("ContractType")
-                        .HasColumnType("integer");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateOnly?>("DateOfBirth")
-                        .HasColumnType("date");
-
-                    b.Property<int?>("DepartmentId")
-                        .HasColumnType("integer");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -1431,36 +1494,15 @@ namespace ERP_Platform_API.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("Gender")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime?>("HireDate")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<bool>("IsApproved")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("IsHeadOfFamily")
                         .HasColumnType("boolean");
 
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<int?>("ManagerId")
-                        .HasColumnType("integer");
-
                     b.Property<string>("Password")
                         .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Phone")
-                        .HasColumnType("text");
-
-                    b.Property<string>("PhotoPath")
-                        .HasColumnType("text");
-
-                    b.Property<string>("PositionTitle")
                         .HasColumnType("text");
 
                     b.Property<int>("RoleId")
@@ -1471,17 +1513,8 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AgencyId");
-
-                    b.HasIndex("CIN")
-                        .IsUnique();
-
-                    b.HasIndex("DepartmentId");
-
                     b.HasIndex("Email")
                         .IsUnique();
-
-                    b.HasIndex("ManagerId");
 
                     b.HasIndex("RoleId");
 
@@ -1496,7 +1529,6 @@ namespace ERP_Platform_API.Migrations
                             EmailVerifiedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             FirstName = "Admin",
                             IsApproved = true,
-                            IsHeadOfFamily = false,
                             LastName = "SuperAdmin",
                             Password = "$2a$11$KkVf2mXk2Mv.8E.IfK54b.xW3P26E/iCqU7lOItF8bI7Wn1Bq23Gq",
                             RoleId = 1,
@@ -1506,24 +1538,24 @@ namespace ERP_Platform_API.Migrations
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.CNSS", b =>
                 {
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "User")
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Employee")
                         .WithOne("CNSS")
-                        .HasForeignKey("ERP_Platform_API.Domain.Entities.CNSS", "UserId")
+                        .HasForeignKey("ERP_Platform_API.Domain.Entities.CNSS", "EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("User");
+                    b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Child", b =>
                 {
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "User")
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Employee")
                         .WithMany("Child")
-                        .HasForeignKey("UserId")
+                        .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("User");
+                    b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.EmailVerification", b =>
@@ -1701,18 +1733,18 @@ namespace ERP_Platform_API.Migrations
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.AttendanceRecord", b =>
                 {
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "User")
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Employee")
                         .WithMany("AttendanceRecords")
-                        .HasForeignKey("UserId")
+                        .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("User");
+                    b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Department", b =>
                 {
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "Manager")
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Manager")
                         .WithMany()
                         .HasForeignKey("ManagerId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -1727,25 +1759,63 @@ namespace ERP_Platform_API.Migrations
                     b.Navigation("ParentDepartment");
                 });
 
-            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.EmployeeHistory", b =>
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Employee", b =>
                 {
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Agency", "Agency")
+                        .WithMany("Employees")
+                        .HasForeignKey("AgencyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Department", "Department")
+                        .WithMany("Employees")
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Manager")
+                        .WithMany("Subordinates")
+                        .HasForeignKey("ManagerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ERP_Platform_API.Domain.Entities.User", "User")
-                        .WithMany("Histories")
-                        .HasForeignKey("UserId")
+                        .WithOne("Employee")
+                        .HasForeignKey("ERP_Platform_API.Domain.Entities.HR.Employee", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Agency");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Manager");
 
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.EmployeeHistory", b =>
+                {
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Employee")
+                        .WithMany("Histories")
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Employee");
+                });
+
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.EvaluationForm", b =>
                 {
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "Evaluator")
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Employee")
+                        .WithMany("EvaluationForms")
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Evaluator")
                         .WithMany()
                         .HasForeignKey("EvaluatorId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "HRValidator")
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "HRValidator")
                         .WithMany()
                         .HasForeignKey("HRValidatorId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -1756,43 +1826,43 @@ namespace ERP_Platform_API.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "User")
-                        .WithMany("EvaluationForms")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.Navigation("Employee");
 
                     b.Navigation("Evaluator");
 
                     b.Navigation("HRValidator");
 
                     b.Navigation("Template");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.LeaveBalance", b =>
                 {
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Employee")
+                        .WithMany("LeaveBalances")
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("ERP_Platform_API.Domain.Entities.HR.LeaveType", "LeaveType")
                         .WithMany("Balances")
                         .HasForeignKey("LeaveTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "User")
-                        .WithMany("LeaveBalances")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.Navigation("Employee");
 
                     b.Navigation("LeaveType");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.LeaveRequest", b =>
                 {
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "HR")
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Employee")
+                        .WithMany("LeaveRequests")
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "HR")
                         .WithMany()
                         .HasForeignKey("HRId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -1803,35 +1873,36 @@ namespace ERP_Platform_API.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "Manager")
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Manager")
                         .WithMany()
                         .HasForeignKey("ManagerId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "User")
-                        .WithMany("LeaveRequests")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.Navigation("Employee");
 
                     b.Navigation("HR");
 
                     b.Navigation("LeaveType");
 
                     b.Navigation("Manager");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Payslip", b =>
                 {
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "User")
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Employee")
                         .WithMany("Payslips")
-                        .HasForeignKey("UserId")
+                        .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("User");
+                    b.HasOne("ERP_Platform_API.Domain.Entities.Finance.JournalEntry", "JournalEntry")
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Employee");
+
+                    b.Navigation("JournalEntry");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.PasswordReset", b =>
@@ -1877,32 +1948,11 @@ namespace ERP_Platform_API.Migrations
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.User", b =>
                 {
-                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Agency", "Agency")
-                        .WithMany("Employees")
-                        .HasForeignKey("AgencyId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Department", "Department")
-                        .WithMany("Employees")
-                        .HasForeignKey("DepartmentId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("ERP_Platform_API.Domain.Entities.User", "Manager")
-                        .WithMany("Subordinates")
-                        .HasForeignKey("ManagerId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
                     b.HasOne("ERP_Platform_API.Domain.Entities.Role", "Role")
                         .WithMany("Users")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Agency");
-
-                    b.Navigation("Department");
-
-                    b.Navigation("Manager");
 
                     b.Navigation("Role");
                 });
@@ -1955,6 +2005,27 @@ namespace ERP_Platform_API.Migrations
                     b.Navigation("SubDepartments");
                 });
 
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Employee", b =>
+                {
+                    b.Navigation("AttendanceRecords");
+
+                    b.Navigation("CNSS");
+
+                    b.Navigation("Child");
+
+                    b.Navigation("EvaluationForms");
+
+                    b.Navigation("Histories");
+
+                    b.Navigation("LeaveBalances");
+
+                    b.Navigation("LeaveRequests");
+
+                    b.Navigation("Payslips");
+
+                    b.Navigation("Subordinates");
+                });
+
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.EvaluationTemplate", b =>
                 {
                     b.Navigation("EvaluationForms");
@@ -1981,27 +2052,11 @@ namespace ERP_Platform_API.Migrations
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.User", b =>
                 {
-                    b.Navigation("AttendanceRecords");
-
-                    b.Navigation("CNSS");
-
-                    b.Navigation("Child");
-
                     b.Navigation("EmailVerifications");
 
-                    b.Navigation("EvaluationForms");
-
-                    b.Navigation("Histories");
-
-                    b.Navigation("LeaveBalances");
-
-                    b.Navigation("LeaveRequests");
+                    b.Navigation("Employee");
 
                     b.Navigation("PasswordResets");
-
-                    b.Navigation("Payslips");
-
-                    b.Navigation("Subordinates");
                 });
 #pragma warning restore 612, 618
         }

@@ -6,9 +6,9 @@ namespace ERP_Platform_API.Domain.Entities.HR
     {
         public int Id { get; set; }
         public int TemplateId { get; set; }
-        public int UserId { get; set; }
-        public int? EvaluatorId { get; set; }     // Manager who evaluates
-        public int? HRValidatorId { get; set; }   // HR who validates
+        public int EmployeeId { get; set; }
+        public int? EvaluatorId { get; set; } // Manager who evaluates
+        public int? HRValidatorId { get; set; } // HR who validates
         public int EvaluationYear { get; set; }
 
         public EvaluationStep CurrentStep { get; set; } = EvaluationStep.SelfEvaluation;
@@ -34,8 +34,8 @@ namespace ERP_Platform_API.Domain.Entities.HR
 
         // Navigation
         public EvaluationTemplate Template { get; set; } = null!;
-        public User User { get; set; } = null!;
-        public User? Evaluator { get; set; }
-        public User? HRValidator { get; set; }
+        public Employee Employee { get; set; } = null!;
+        public Employee? Evaluator { get; set; }
+        public Employee? HRValidator { get; set; }
     }
 }

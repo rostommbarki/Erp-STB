@@ -1,7 +1,9 @@
 using ERP_Platform_API.Application.DTOs.HR.Leave;
 using ERP_Platform_API.Application.Interfaces.HR;
+using ERP_Platform_API.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
 namespace ERP_Platform_API.API.Controllers.HR
@@ -9,9 +11,10 @@ namespace ERP_Platform_API.API.Controllers.HR
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
-    public class LeavesController(ILeaveService leaveService) : ControllerBase
+    public class LeavesController(ILeaveService leaveService, AppDbContext db) : ControllerBase
     {
         private readonly ILeaveService _svc = leaveService;
+        private readonly AppDbContext _db = db;
 
         // ─── Leave Types ──────────────────────────────────────────────────────────
 
@@ -35,7 +38,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpPost]
         public async Task<IActionResult> Submit([FromForm] LeaveRequestCreateDTO dto, IFormFile? justification)
         {
-            var employeeId = GetEmployeeIdFromClaims();
+            var employeeId = await GetEmployeeIdAsync();
             var result = await _svc.SubmitLeaveRequestAsync(employeeId, dto, justification);
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
@@ -49,7 +52,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpPost("{id:int}/approve-manager")]
         public async Task<IActionResult> ApproveByManager(int id, [FromBody] LeaveRequestActionDTO dto)
         {
-            var managerId = GetEmployeeIdFromClaims();
+            var managerId = await GetEmployeeIdAsync();
             return Ok(await _svc.ApproveByManagerAsync(id, managerId, dto));
         }
 
@@ -57,7 +60,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpPost("{id:int}/approve-hr")]
         public async Task<IActionResult> ApproveByHR(int id, [FromBody] LeaveRequestActionDTO dto)
         {
-            var hrId = GetEmployeeIdFromClaims();
+            var hrId = await GetEmployeeIdAsync();
             return Ok(await _svc.ApproveByHRAsync(id, hrId, dto));
         }
 
@@ -65,7 +68,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpPost("{id:int}/reject")]
         public async Task<IActionResult> Reject(int id, [FromBody] LeaveRequestActionDTO dto)
         {
-            var actorId = GetEmployeeIdFromClaims();
+            var actorId = await GetEmployeeIdAsync();
             return Ok(await _svc.RejectLeaveAsync(id, actorId, dto));
         }
 
@@ -73,7 +76,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpPost("{id:int}/cancel")]
         public async Task<IActionResult> Cancel(int id)
         {
-            var employeeId = GetEmployeeIdFromClaims();
+            var employeeId = await GetEmployeeIdAsync();
             return Ok(await _svc.CancelLeaveAsync(id, employeeId));
         }
 
@@ -100,10 +103,19 @@ namespace ERP_Platform_API.API.Controllers.HR
             => Ok(await _svc.GetTeamCalendarAsync(departmentId, month, year));
 
         // ─── Helpers ──────────────────────────────────────────────────────────────
-        private int GetEmployeeIdFromClaims()
+        private async Task<int> GetEmployeeIdAsync()
         {
-            var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            return int.TryParse(claim, out var id) ? id : throw new UnauthorizedAccessException("Invalid token.");
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(userIdClaim, out var userId))
+                throw new UnauthorizedAccessException("Invalid token.");
+
+            var employee = await _db.Employees
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.UserId == userId)
+                    ?? throw new UnauthorizedAccessException("Employee profile not found.");
+
+            return employee.Id;
         }
     }
 }

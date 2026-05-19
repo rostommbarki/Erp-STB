@@ -12,17 +12,18 @@ namespace ERP_Platform_API.API.Controllers.HR
     {
         private readonly IEmployeeService _svc = employeeService;
 
-        /// <summary>Get all employees (optionally filter by department or agency)</summary>
+        // Get all employees (optionally filter by department or agency)
         [HttpGet]
         public async Task<IActionResult> GetAll([FromQuery] int? departmentId, [FromQuery] int? agencyId)
             => Ok(await _svc.GetAllAsync(departmentId, agencyId));
 
-        /// <summary>Get single employee profile</summary>
+
+        // Get single employee profile
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
             => Ok(await _svc.GetByIdAsync(id));
 
-        /// <summary>Create new employee record</summary>
+        // Create new employee record
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] EmployeeCreateDTO dto)
         {
@@ -30,20 +31,21 @@ namespace ERP_Platform_API.API.Controllers.HR
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
 
-        /// <summary>Update employee info (triggers automatic history recording)</summary>
+        // Update employee info (triggers automatic history recording)
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Update(int id, [FromBody] EmployeeUpdateDTO dto)
             => Ok(await _svc.UpdateEmployeeAsync(id, dto));
 
-        /// <summary>Delete employee record</summary>
+        // Delete employee record
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            await _svc.DeleteAsync(id);
-            return NoContent();
+            var result = await _svc.DeleteAsync(id);
+            
+            return Ok(result);
         }
 
-        /// <summary>Upload employee photo</summary>
+        // Upload employee photo
         [HttpPost("{id:int}/photo")]
         public async Task<IActionResult> UploadPhoto(int id, IFormFile photo)
         {
@@ -51,17 +53,17 @@ namespace ERP_Platform_API.API.Controllers.HR
             return CreatedAtAction(nameof(UploadPhoto), new { photoUrl = url });
         }
 
-        /// <summary>Get interactive navigable org chart</summary>
+        // Get interactive navigable org chart
         [HttpGet("org-chart")]
         public async Task<IActionResult> GetOrgChart()
             => Ok(await _svc.GetOrgChartAsync());
 
-        /// <summary>Get mutation and promotion history for an employee</summary>
+        // Get mutation and promotion history for an employee
         [HttpGet("{id:int}/history")]
         public async Task<IActionResult> GetHistory(int id)
             => Ok(await _svc.GetHistoryAsync(id));
 
-        /// <summary>Manually add a history entry for an employee</summary>
+        // Manually add a history entry for an employee
         [HttpPost("{id:int}/history")]
         public async Task<IActionResult> AddHistory(int id, [FromBody] EmployeeHistoryCreateDTO dto)
         {

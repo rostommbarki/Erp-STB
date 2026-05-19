@@ -22,63 +22,19 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         // ── CREATE ────────────────────────────────────────────────────────────
         public async Task<EmployeeResponseDTO> CreateEmployeeAsync(EmployeeCreateDTO dto)
         {
-            User? user = null;
-            string? rawPassword = null;
+            // Validate everything BEFORE touching the database
+            var emailTaken = await _db.Users
+                .AnyAsync(u => u.Email.ToLower() == dto.Email.ToLower().Trim());
 
-            if (dto.UserId.HasValue)
-            {
-                // Link to existing user — verify they exist and don't already have an employee record
-                user = await _db.Users.FindAsync(dto.UserId.Value)
-                    ?? throw new KeyNotFoundException("User not found.");
+            if (emailTaken)
+                throw new InvalidOperationException(
+                    $"Email '{dto.Email}' is already registered.");
 
-                var alreadyEmployee = await _db.Employees
-                    .AnyAsync(e => e.UserId == dto.UserId.Value);
+            var cinExists = await _db.Employees.AnyAsync(e => e.CIN == dto.CIN);
+            if (cinExists)
+                throw new InvalidOperationException(
+                    $"CIN '{dto.CIN}' is already registered.");
 
-                if (alreadyEmployee)
-                    throw new InvalidOperationException(
-                        "This user already has an employee record.");
-            }
-            else
-            {
-                // One-step creation: create User then Employee
-                if (string.IsNullOrWhiteSpace(dto.Email))
-                    throw new ArgumentException(
-                        "Email is required when creating a new employee account.");
-
-                // Check email not already taken
-                var emailTaken = await _db.Users
-                    .AnyAsync(u => u.Email.ToLower() == dto.Email.ToLower());
-
-                if (emailTaken)
-                    throw new InvalidOperationException(
-                        $"A user with email '{dto.Email}' already exists. " +
-                        "Use UserId to link an existing user to an employee record.");
-
-                rawPassword = string.IsNullOrWhiteSpace(dto.Password)
-                    ? GenerateRandomPassword()
-                    : dto.Password;
-
-                user = new User
-                {
-                    FirstName = dto.FirstName,
-                    LastName = dto.LastName,
-                    Email = dto.Email.ToLower().Trim(),
-                    Password = BCrypt.Net.BCrypt.HashPassword(rawPassword),
-                    RoleId = dto.RoleId ?? (int)UserRole.Employee,
-                    IsApproved = true,
-                    // HR-created accounts are pre-verified — no email flow needed
-                    EmailVerifiedAt = DateTime.UtcNow,
-                    CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow
-                };
-
-                _db.Users.Add(user);
-
-                // Flush to get User.Id before creating Employee
-                await _db.SaveChangesAsync();
-            }
-
-            // Validate referenced entities
             if (dto.RoleId.HasValue && !await _db.Roles.AnyAsync(r => r.Id == dto.RoleId.Value))
                 throw new KeyNotFoundException(
                     $"Role {dto.RoleId.Value} does not exist.");
@@ -95,169 +51,284 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 throw new KeyNotFoundException(
                     $"Manager (Employee) {dto.ManagerId.Value} does not exist.");
 
-            // Check CIN uniqueness
-            var cinExists = await _db.Employees.AnyAsync(e => e.CIN == dto.CIN);
-            if (cinExists)
-                throw new InvalidOperationException(
-                    $"CIN '{dto.CIN}' is already registered.");
+            if (dto.ContractType == ContractType.CDD && dto.ContractEndDate == null)
+                throw new ArgumentException(
+                    "Contract end date is required for CDD contracts.");
 
-            // Build Employee record — all HR data lives here, never on User
-            var employee = new Employee
+            if(dto.ContractEndDate.HasValue && dto.ContractEndDate <= DateOnly.FromDateTime(DateTime.UtcNow))
+                throw new ArgumentException(
+                    "Contract end date cannot be in the past");
+
+            if (dto.DateOfBirth >= DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-18))
+                throw new ArgumentException(
+                    "Employee must be at least 18 years old.");
+
+            if (dto.HireDate > DateOnly.FromDateTime(DateTime.UtcNow))
+                throw new ArgumentException(
+                    "Hire date cannot be in the future.");
+
+            // All validations passed — open transaction
+            // Both User and Employee are created atomically.
+            // If anything fails after the first SaveChangesAsync,
+            // the entire transaction rolls back — no orphaned records.
+
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+
+            try
             {
-                UserId = user.Id,
-                CIN = dto.CIN,
-                DateOfBirth = dto.DateOfBirth,
-                Gender = dto.Gender,
-                Phone = dto.Phone,
-                Address = dto.Address,
-                IsHeadOfFamily = dto.IsHeadOfFamily,
-                HireDate = DateTime.SpecifyKind(
-                    dto.HireDate.ToDateTime(TimeOnly.MinValue),
-                    DateTimeKind.Utc),
-                ContractType = dto.ContractType,
-                ContractEndDate = dto.ContractEndDate.HasValue
-                    ? DateTime.SpecifyKind(
-                        dto.ContractEndDate.Value.ToDateTime(TimeOnly.MinValue),
-                        DateTimeKind.Utc)
-                    : null,
-                BaseSalary = dto.BaseSalary,
-                Category = dto.Category,
-                PositionTitle = dto.PositionTitle,
-                DepartmentId = dto.DepartmentId,
-                AgencyId = dto.AgencyId,
-                ManagerId = dto.ManagerId,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            };
+                // Create User
+                var rawPassword = string.IsNullOrWhiteSpace(dto.Password)
+                    ? GenerateRandomPassword()
+                    : dto.Password;
 
-            _db.Employees.Add(employee);
-            await _db.SaveChangesAsync();
+                var user = new User
+                {
+                    FirstName = dto.FirstName.Trim(),
+                    LastName = dto.LastName.Trim(),
+                    Email = dto.Email.ToLower().Trim(),
+                    Password = BCrypt.Net.BCrypt.HashPassword(rawPassword),
+                    RoleId = dto.RoleId ?? (int)UserRole.Employee,
+                    IsApproved = dto.IsApproved,
+                    EmailVerifiedAt = DateTime.UtcNow,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
 
-            // Update User role if specified
-            if (dto.RoleId.HasValue && user.RoleId != dto.RoleId.Value)
-            {
-                user.RoleId = dto.RoleId.Value;
-                await _db.SaveChangesAsync();
+                _db.Users.Add(user);
+                await _db.SaveChangesAsync(); // user.Id is now populated
+
+                // Create Employee linked to the new User
+                var employee = new Employee
+                {
+                    UserId = user.Id,
+                    CIN = dto.CIN.Trim(),
+                    DateOfBirth = dto.DateOfBirth,
+                    Gender = dto.Gender,
+                    Phone = dto.Phone?.Trim(),
+                    Address = dto.Address?.Trim(),
+                    IsHeadOfFamily = dto.IsHeadOfFamily,
+                    HireDate = DateTime.SpecifyKind(
+                        dto.HireDate.ToDateTime(TimeOnly.MinValue),
+                        DateTimeKind.Utc),
+                    ContractType = dto.ContractType,
+                    ContractEndDate = dto.ContractEndDate.HasValue
+                        ? DateTime.SpecifyKind(
+                            dto.ContractEndDate.Value.ToDateTime(TimeOnly.MinValue),
+                            DateTimeKind.Utc)
+                        : null,
+                    BaseSalary = dto.BaseSalary,
+                    Category = dto.Category?.Trim(),
+                    PositionTitle = dto.PositionTitle.Trim(),
+                    DepartmentId = dto.DepartmentId,
+                    AgencyId = dto.AgencyId,
+                    ManagerId = dto.ManagerId,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+
+                _db.Employees.Add(employee);
+                await _db.SaveChangesAsync(); // employee.Id is now populated
+
+                // Seed leave balances
+                await SeedLeaveBalancesAsync(employee.Id);
+
+                // Commit — both records are now permanently saved
+                await transaction.CommitAsync();
+
+                // Send welcome email outside transaction
+                // Email is fire-and-forget — a slow or failing SMTP server
+                // must never roll back a successfully created employee
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await _emailService.SendNewAccountEmailAsync(
+                            user.Email, user.FirstName, rawPassword);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine(
+                            $"Failed to send welcome email to {user.Email}: {ex.Message}");
+                    }
+                });
+
+                // success response
+                return await MapToResponseAsync(employee.Id);
             }
-
-            // Send welcome email with credentials for newly created users
-            if (rawPassword != null)
-                await _emailService.SendNewAccountEmailAsync(
-                    user.Email, user.FirstName, rawPassword);
-
-            return await MapToResponseAsync(employee.Id);
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw; // re-throw so GlobalExceptionHandler maps it to the correct HTTP status
+            }
         }
 
+
         // ── UPDATE ────────────────────────────────────────────────────────────
-        public async Task<EmployeeResponseDTO> UpdateEmployeeAsync(int employeeId, EmployeeUpdateDTO dto)
+        public async Task<object> UpdateEmployeeAsync(int employeeId, EmployeeUpdateDTO dto)
         {
+            // Fetch employee with User loaded 
             var employee = await _db.Employees
                 .Include(e => e.User)
                 .FirstOrDefaultAsync(e => e.Id == employeeId)
                     ?? throw new KeyNotFoundException($"Employee {employeeId} not found.");
 
-            // Track significant changes in history before applying them
-            if (dto.BaseSalary.HasValue && dto.BaseSalary != employee.BaseSalary)
-                await AddHistoryAsync(employeeId, new EmployeeHistoryCreateDTO
-                {
-                    ChangeType = EmployeeHistoryType.SalaryChange,
-                    PreviousValue = employee.BaseSalary?.ToString("F3"),
-                    NewValue = dto.BaseSalary.Value.ToString("F3"),
-                    EffectiveDate = DateTime.UtcNow,
-                    Note = "Salary updated"
-                });
 
-            if (dto.DepartmentId.HasValue && dto.DepartmentId != employee.DepartmentId)
-                await AddHistoryAsync(employeeId, new EmployeeHistoryCreateDTO
-                {
-                    ChangeType = EmployeeHistoryType.DepartmentChange,
-                    PreviousValue = employee.DepartmentId?.ToString(),
-                    NewValue = dto.DepartmentId.Value.ToString(),
-                    EffectiveDate = DateTime.UtcNow,
-                    Note = "Department transfer"
-                });
+            // Validate ALL referenced entities before touching anything
+            if (dto.DepartmentId.HasValue &&
+                !await _db.Departments.AnyAsync(d => d.Id == dto.DepartmentId.Value))
+                throw new KeyNotFoundException(
+                    $"Department {dto.DepartmentId.Value} does not exist.");
 
-            if (dto.PositionTitle != null && dto.PositionTitle != employee.PositionTitle)
-                await AddHistoryAsync(employeeId, new EmployeeHistoryCreateDTO
-                {
-                    ChangeType = EmployeeHistoryType.Promotion,
-                    PreviousValue = employee.PositionTitle,
-                    NewValue = dto.PositionTitle,
-                    EffectiveDate = DateTime.UtcNow,
-                    Note = "Position change"
-                });
-
-            if (dto.AgencyId.HasValue && dto.AgencyId != employee.AgencyId)
-                await AddHistoryAsync(employeeId, new EmployeeHistoryCreateDTO
-                {
-                    ChangeType = EmployeeHistoryType.AgencyChange,
-                    PreviousValue = employee.AgencyId?.ToString(),
-                    NewValue = dto.AgencyId.Value.ToString(),
-                    EffectiveDate = DateTime.UtcNow,
-                    Note = "Agency mutation"
-                });
-
-            // Validate and apply changes
-            if (dto.DepartmentId.HasValue)
-            {
-                if (!await _db.Departments.AnyAsync(d => d.Id == dto.DepartmentId.Value))
-                    throw new KeyNotFoundException(
-                        $"Department {dto.DepartmentId.Value} does not exist.");
-                employee.DepartmentId = dto.DepartmentId.Value;
-            }
-
-            if (dto.AgencyId.HasValue)
-            {
-                if (!await _db.Agencies.AnyAsync(a => a.Id == dto.AgencyId.Value))
-                    throw new KeyNotFoundException(
-                        $"Agency {dto.AgencyId.Value} does not exist.");
-                employee.AgencyId = dto.AgencyId.Value;
-            }
+            if (dto.AgencyId.HasValue &&
+                !await _db.Agencies.AnyAsync(a => a.Id == dto.AgencyId.Value))
+                throw new KeyNotFoundException(
+                    $"Agency {dto.AgencyId.Value} does not exist.");
 
             if (dto.ManagerId.HasValue)
             {
-                // Prevent self-assignment as manager
                 if (dto.ManagerId.Value == employeeId)
                     throw new InvalidOperationException(
                         "An employee cannot be their own manager.");
 
                 if (!await _db.Employees.AnyAsync(e => e.Id == dto.ManagerId.Value))
                     throw new KeyNotFoundException(
-                        $"Manager (Employee) {dto.ManagerId.Value} does not exist.");
+                        $"Manager (Employee) {dto.ManagerId.Value} does not exist or is inactive.");
 
-                employee.ManagerId = dto.ManagerId.Value;
+                // Prevent circular hierarchy — A manages B, B cannot manage A
+                var isCircular = await IsCircularManagerAsync(dto.ManagerId.Value, employeeId);
+                if (isCircular)
+                    throw new InvalidOperationException(
+                        "Circular management chain detected. " +
+                        "The selected manager is already a subordinate of this employee.");
             }
 
-            // Role update lives on User, not Employee
-            if (dto.RoleId.HasValue)
+            if (dto.RoleId.HasValue &&
+                !await _db.Roles.AnyAsync(r => r.Id == dto.RoleId.Value))
+                throw new KeyNotFoundException(
+                    $"Role {dto.RoleId.Value} does not exist.");
+
+            // Guard: switching to fixed-term requires an end date
+            var effectiveContractType = dto.ContractType ?? employee.ContractType;
+            var effectiveContractEndDate = dto.ContractEndDate ?? 
+                (employee.ContractEndDate.HasValue 
+                    ? DateOnly.FromDateTime(employee.ContractEndDate.Value) 
+                    : null);
+
+            if (effectiveContractType == ContractType.CDD && effectiveContractEndDate == null)
+                throw new ArgumentException(
+                    "Contract end date is required for CDD contracts.");
+
+            // All validations passed — open transaction
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+
+            try
             {
-                if (!await _db.Roles.AnyAsync(r => r.Id == dto.RoleId.Value))
-                    throw new KeyNotFoundException(
-                        $"Role {dto.RoleId.Value} does not exist.");
-                employee.User.RoleId = dto.RoleId.Value;
+                // Build history entries in memory — don't save yet
+                var historyEntries = new List<EmployeeHistory>();
+
+                if (dto.BaseSalary.HasValue && dto.BaseSalary != employee.BaseSalary)
+                    historyEntries.Add(new EmployeeHistory
+                    {
+                        EmployeeId = employeeId,
+                        ChangeType = EmployeeHistoryType.SalaryChange,
+                        PreviousValue = employee.BaseSalary?.ToString("F3"),
+                        NewValue = dto.BaseSalary.Value.ToString("F3"),
+                        EffectiveDate = DateTime.UtcNow,
+                        Note = "Salary updated",
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    });
+
+                if (dto.DepartmentId.HasValue && dto.DepartmentId != employee.DepartmentId)
+                    historyEntries.Add(new EmployeeHistory
+                    {
+                        EmployeeId = employeeId,
+                        ChangeType = EmployeeHistoryType.DepartmentChange,
+                        PreviousValue = employee.DepartmentId?.ToString(),
+                        NewValue = dto.DepartmentId.Value.ToString(),
+                        EffectiveDate = DateTime.UtcNow,
+                        Note = "Department transfer",
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    });
+
+                if (dto.PositionTitle != null && dto.PositionTitle != employee.PositionTitle)
+                    historyEntries.Add(new EmployeeHistory
+                    {
+                        EmployeeId = employeeId,
+                        ChangeType = EmployeeHistoryType.Promotion,
+                        PreviousValue = employee.PositionTitle,
+                        NewValue = dto.PositionTitle,
+                        EffectiveDate = DateTime.UtcNow,
+                        Note = "Position change",
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    });
+
+                if (dto.AgencyId.HasValue && dto.AgencyId != employee.AgencyId)
+                    historyEntries.Add(new EmployeeHistory
+                    {
+                        EmployeeId = employeeId,
+                        ChangeType = EmployeeHistoryType.AgencyChange,
+                        PreviousValue = employee.AgencyId?.ToString(),
+                        NewValue = dto.AgencyId.Value.ToString(),
+                        EffectiveDate = DateTime.UtcNow,
+                        Note = "Agency mutation",
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    });
+
+                //  Apply Employee field changes
+                if (dto.DepartmentId.HasValue) employee.DepartmentId = dto.DepartmentId.Value;
+                if (dto.AgencyId.HasValue) employee.AgencyId = dto.AgencyId.Value;
+                if (dto.ManagerId.HasValue) employee.ManagerId = dto.ManagerId.Value;
+                if (dto.Phone != null) employee.Phone = dto.Phone.Trim();
+                if (dto.Address != null) employee.Address = dto.Address.Trim();
+                if (dto.ContractType.HasValue) employee.ContractType = dto.ContractType.Value;
+                if (dto.ContractEndDate.HasValue)
+                    employee.ContractEndDate = DateTime.SpecifyKind(
+                        dto.ContractEndDate.Value.ToDateTime(TimeOnly.MinValue),
+                        DateTimeKind.Utc);
+                if (dto.BaseSalary.HasValue) employee.BaseSalary = dto.BaseSalary.Value;
+                if (dto.Category != null) employee.Category = dto.Category.Trim();
+                if (dto.PositionTitle != null) employee.PositionTitle = dto.PositionTitle.Trim();
+
+                // Only update IsHeadOfFamily if explicitly provided
+                if (dto.IsHeadOfFamily.HasValue) employee.IsHeadOfFamily = dto.IsHeadOfFamily.Value;
+
+                // Apply User field changes
+                if (dto.RoleId.HasValue) employee.User.RoleId = dto.RoleId.Value;
+
+                // Add all history entries and save everything in one shot
+                if (historyEntries.Count > 0)
+                    _db.EmployeeHistories.AddRange(historyEntries);
+
+                await _db.SaveChangesAsync(); // single round trip for employee + history
+
+                await transaction.CommitAsync();
+
+                return new
+                {
+                    success = true,
+                    message = "Employee updated successfully",
+                    data = new
+                    {
+                        Id = employeeId
+                    }
+                };
             }
-
-            // Apply remaining Employee fields
-            if (dto.Phone != null) employee.Phone = dto.Phone;
-            if (dto.Address != null) employee.Address = dto.Address;
-            if (dto.ContractType.HasValue) employee.ContractType = dto.ContractType.Value;
-            if (dto.ContractEndDate.HasValue)
-                employee.ContractEndDate = DateTime.SpecifyKind(
-                    dto.ContractEndDate.Value.ToDateTime(TimeOnly.MinValue),
-                    DateTimeKind.Utc);
-            if (dto.BaseSalary.HasValue) employee.BaseSalary = dto.BaseSalary.Value;
-            if (dto.Category != null) employee.Category = dto.Category;
-            if (dto.PositionTitle != null) employee.PositionTitle = dto.PositionTitle;
-            employee.IsHeadOfFamily = dto.IsHeadOfFamily;
-
-            await _db.SaveChangesAsync();
-
-            return await MapToResponseAsync(employeeId);
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
+
 
         // ── GET BY ID ─────────────────────────────────────────────────────────
         public async Task<EmployeeResponseDTO> GetByIdAsync(int employeeId) =>
             await MapToResponseAsync(employeeId);
+
 
         // ── GET ALL ───────────────────────────────────────────────────────────
         public async Task<IEnumerable<EmployeeResponseDTO>> GetAllAsync(
@@ -283,11 +354,12 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 .ThenBy(e => e.User.FirstName)
                 .ToListAsync();
 
+            // success response
             return employees.Select(MapToResponseDTO);
         }
 
-        // ── SOFT DELETE ───────────────────────────────────────────────────────
-        public async Task DeleteAsync(int employeeId)
+        // ── DELETE ───────────────────────────────────────────────────────
+        public async Task<object> DeleteAsync(int employeeId)
         {
             var employee = await _db.Employees
                 .Include(e => e.User)
@@ -298,7 +370,14 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             employee.User.IsApproved = false;
 
             await _db.SaveChangesAsync();
+
+            return new
+            {
+                success = true,
+                message = "Employee deleted successfully"
+            };
         }
+
 
         // ── UPLOAD PHOTO ──────────────────────────────────────────────────────
         public async Task<string> UploadPhotoAsync(int employeeId, IFormFile photo)
@@ -323,6 +402,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             return employee.PhotoPath;
         }
+
 
         // ── ORG CHART ─────────────────────────────────────────────────────────
         public async Task<OrgChartNodeDTO> GetOrgChartAsync()
@@ -365,6 +445,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
+
         // ── HISTORY ───────────────────────────────────────────────────────────
         public async Task<IEnumerable<EmployeeHistoryResponseDTO>> GetHistoryAsync(int employeeId)
         {
@@ -384,6 +465,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 CreatedAt = h.CreatedAt
             });
         }
+
 
         public async Task AddHistoryAsync(int employeeId, EmployeeHistoryCreateDTO dto)
         {
@@ -411,7 +493,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 .Include(e => e.Department)
                 .Include(e => e.Agency)
                 .Include(e => e.Manager)
-                    .ThenInclude(m => m!.User)       // load manager's User for their name
+                    .ThenInclude(m => m!.User) // load manager's User for their name
                 .FirstOrDefaultAsync(e => e.Id == employeeId)
                     ?? throw new KeyNotFoundException($"Employee {employeeId} not found.");
 
@@ -462,6 +544,49 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 .Select(s => s[System.Security.Cryptography.RandomNumberGenerator
                     .GetInt32(s.Length)])
                 .ToArray());
+        }
+
+        private async Task SeedLeaveBalancesAsync(int employeeId)
+        {
+            var currentYear = DateTime.UtcNow.Year;
+            var leaveTypes = await _db.LeaveTypes.ToListAsync();
+
+            var balances = leaveTypes.Select(lt => new LeaveBalance
+            {
+                EmployeeId = employeeId,
+                LeaveTypeId = lt.Id,
+                Year = currentYear,
+                AllocatedDays = lt.AnnualAllowanceDays,
+                UsedDays = 0,
+                PendingDays = 0,
+                CreatedAt = lt.CreatedAt,
+                UpdatedAt = DateTime.UtcNow
+            }).ToList();
+
+            _db.LeaveBalances.AddRange(balances);
+            await _db.SaveChangesAsync();
+        }
+
+        // Walks up the manager chain from candidateManagerId to detect
+        // if targetEmployeeId appears — prevents circular hierarchies
+        private async Task<bool> IsCircularManagerAsync(int candidateManagerId, int targetEmployeeId)
+        {
+            var current = candidateManagerId;
+
+            while (true)
+            {
+                var manager = await _db.Employees
+                    .AsNoTracking()
+                    .Where(e => e.Id == current)
+                    .Select(e => new { e.Id, e.ManagerId })
+                    .FirstOrDefaultAsync();
+
+                if (manager == null) return false;
+                if (manager.Id == targetEmployeeId) return true;
+                if (manager.ManagerId == null) return false;
+
+                current = manager.ManagerId.Value;
+            }
         }
     }
 }

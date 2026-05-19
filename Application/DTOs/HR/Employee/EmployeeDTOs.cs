@@ -4,10 +4,9 @@ namespace ERP_Platform_API.Application.DTOs.HR.Employee
 {
     public class EmployeeCreateDTO
     {
-        public int? UserId { get; set; }
         public int? RoleId { get; set; } // default to Employee
-        public string? Email { get; set; } // Required if UserId is null
-        public string? Password { get; set; } // Required if UserId is null
+        public string Email { get; set; } = null!;
+        public string Password { get; set; } = null!;
         public required string FirstName { get; set; }
         public required string LastName { get; set; }
         public required string CIN { get; set; }
@@ -15,7 +14,7 @@ namespace ERP_Platform_API.Application.DTOs.HR.Employee
         public Gender Gender { get; set; }
         public string? Phone { get; set; }
         public string? Address { get; set; }
-        public Boolean IsHeadOfFamily { get; set; }
+        public bool IsHeadOfFamily { get; set; }
         public DateOnly HireDate { get; set; }
         public ContractType ContractType { get; set; }
         public DateOnly? ContractEndDate { get; set; }
@@ -25,6 +24,7 @@ namespace ERP_Platform_API.Application.DTOs.HR.Employee
         public int DepartmentId { get; set; }
         public int? AgencyId { get; set; }
         public int? ManagerId { get; set; }
+        public bool IsApproved { get; set; } = true;
     }
 
     public class EmployeeUpdateDTO
@@ -32,7 +32,7 @@ namespace ERP_Platform_API.Application.DTOs.HR.Employee
         public int? RoleId { get; set; }
         public string? Phone { get; set; }
         public string? Address { get; set; }
-        public Boolean IsHeadOfFamily { get; set; }
+        public bool? IsHeadOfFamily { get; set; }
         public ContractType? ContractType { get; set; }
         public DateOnly? ContractEndDate { get; set; }
         public decimal? BaseSalary { get; set; }

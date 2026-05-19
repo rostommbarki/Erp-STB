@@ -21,9 +21,6 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         private readonly ICnssCalculator _cnss = cnss;
         private readonly IIrppCalculator _irpp = irpp;
         private readonly IFamilyDeductionCalculator _family = family;
-
-        private const decimal CnssEmployeeRate = 0.0968m;   // 9.68%
-        private const decimal CnssEmployerRate = 0.1657m;   // 16.57%
         private const decimal ProfessionalDeductionRate = 0.10m;
         private const decimal ProfessionalDeductionCap = 2000m; // TND/year → /12 monthly
 
@@ -143,26 +140,32 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<PayslipResponseDTO> GetPayslipByIdAsync(int id)
         {
             var payslip = await _db.Payslips
-                .Include(p => p.Employee).ThenInclude(e => e.Department)
+                .Include(p => p.Employee)
+                    .ThenInclude(e => e.Department)
                 .FirstOrDefaultAsync(p => p.Id == id)
-                ?? throw new KeyNotFoundException($"Payslip {id} not found.");
+                    ?? throw new KeyNotFoundException($"Payslip {id} not found.");
+
             return MapPayslipToDTO(payslip);
         }
 
         public async Task<IEnumerable<PayslipResponseDTO>> GetPayslipsByEmployeeAsync(int employeeId)
         {
             var payslips = await _db.Payslips
-                .Include(p => p.Employee).ThenInclude(e => e.Department)
+                .Include(p => p.Employee)
+                .ThenInclude(e => e.Department)
                 .Where(p => p.EmployeeId == employeeId)
-                .OrderByDescending(p => p.Year).ThenByDescending(p => p.Month)
+                .OrderByDescending(p => p.Year)
+                .ThenByDescending(p => p.Month)
                 .ToListAsync();
+
             return payslips.Select(MapPayslipToDTO);
         }
 
         public async Task<PayrollSummaryDTO> GetMonthlySummaryAsync(int year, int month)
         {
             var payslips = await _db.Payslips
-                .Include(p => p.Employee).ThenInclude(e => e.Department)
+                .Include(p => p.Employee)
+                .ThenInclude(e => e.Department)
                 .Where(p => p.Year == year && p.Month == month)
                 .ToListAsync();
 
@@ -183,7 +186,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<byte[]> GeneratePayslipPdfAsync(int payslipId)
         {
             var payslip = await _db.Payslips
-                .Include(p => p.Employee).ThenInclude(e => e.Department)
+                .Include(p => p.Employee)
+                .ThenInclude(e => e.Department)
                 .FirstOrDefaultAsync(p => p.Id == payslipId)
                 ?? throw new KeyNotFoundException($"Payslip {payslipId} not found.");
 

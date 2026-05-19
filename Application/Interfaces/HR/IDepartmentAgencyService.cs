@@ -9,7 +9,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
         Task<DepartmentResponseDTO> GetByIdAsync(int id);
         Task<DepartmentResponseDTO> CreateAsync(DepartmentCreateDTO dto);
         Task<DepartmentResponseDTO> UpdateAsync(int id, DepartmentUpdateDTO dto);
-        Task DeleteAsync(int id);
+        Task<object> DeleteAsync(int id);
     }
 
     public interface IAgencyService
@@ -18,6 +18,6 @@ namespace ERP_Platform_API.Application.Interfaces.HR
         Task<AgencyResponseDTO> GetByIdAsync(int id);
         Task<AgencyResponseDTO> CreateAsync(AgencyCreateDTO dto);
         Task<AgencyResponseDTO> UpdateAsync(int id, AgencyUpdateDTO dto);
-        Task DeleteAsync(int id);
+        Task<object> DeleteAsync(int id);
     }
 }

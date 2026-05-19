@@ -23,6 +23,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> Create([FromBody] DepartmentCreateDTO dto)
         {
             var result = await _svc.CreateAsync(dto);
+            
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
 
@@ -30,11 +31,12 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> Update(int id, [FromBody] DepartmentUpdateDTO dto)
             => Ok(await _svc.UpdateAsync(id, dto));
 
-        [Authorize(Roles = "Admin")][HttpDelete("{id:int}")]
+        [Authorize(Roles = "Admin")]
+        [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            await _svc.DeleteAsync(id);
-            return NoContent();
+            var result = await _svc.DeleteAsync(id);
+            return Ok(result);
         }
     }
 
@@ -62,11 +64,14 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> Update(int id, [FromBody] AgencyUpdateDTO dto)
             => Ok(await _svc.UpdateAsync(id, dto));
 
-        [Authorize(Roles = "Admin")][HttpDelete("{id:int}")]
+
+        [Authorize(Roles = "Admin")]
+        [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            await _svc.DeleteAsync(id);
-            return NoContent();
+            var result = await _svc.DeleteAsync(id);
+            
+            return Ok(result);
         }
     }
 }

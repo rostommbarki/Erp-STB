@@ -15,25 +15,24 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         // ─── Tunisian public holidays (hardcoded, update annually) ───────────────
         private static readonly HashSet<DateOnly> TunisianPublicHolidays =
         [
-            new DateOnly(2025, 1, 1),   // Jour de l'An
-            new DateOnly(2025, 3, 20),  // Fête de l'Indépendance
-            new DateOnly(2025, 4, 9),   // Journée des Martyrs
-            new DateOnly(2025, 5, 1),   // Fête du Travail
-            new DateOnly(2025, 6, 1),   // Aïd El Fitr (approx)
-            new DateOnly(2025, 6, 2),   // Aïd El Fitr
-            new DateOnly(2025, 6, 9),   // Fête de la République
-            new DateOnly(2025, 7, 7),   // Aïd El Idha (approx)
-            new DateOnly(2025, 7, 8),   // Aïd El Idha
-            new DateOnly(2025, 7, 25),  // Fête de la République
-            new DateOnly(2025, 8, 13),  // Fête de la Femme
+            new DateOnly(2025, 1, 1), // Jour de l'An
+            new DateOnly(2025, 3, 20), // Fête de l'Indépendance
+            new DateOnly(2025, 4, 9), // Journée des Martyrs
+            new DateOnly(2025, 5, 1), // Fête du Travail
+            new DateOnly(2025, 6, 1), // Aïd El Fitr (approx)
+            new DateOnly(2025, 6, 2), // Aïd El Fitr
+            new DateOnly(2025, 6, 9), // Fête de la République
+            new DateOnly(2025, 7, 7), // Aïd El Idha (approx)
+            new DateOnly(2025, 7, 8), // Aïd El Idha
+            new DateOnly(2025, 7, 25), // Fête de la République
+            new DateOnly(2025, 8, 13), // Fête de la Femme
             new DateOnly(2025, 10, 15), // Aïd El Hijja (approx)
             new DateOnly(2025, 10, 23), // Journée de l'Évacuation
-            new DateOnly(2025, 11, 7),  // Journée Nationale
+            new DateOnly(2025, 11, 7), // Journée Nationale
             new DateOnly(2025, 12, 17), // Révolution
         ];
 
         // ─── Leave Types ─────────────────────────────────────────────────────────
-
         public async Task<IEnumerable<LeaveTypeResponseDTO>> GetLeaveTypesAsync()
         {
             var types = await _db.LeaveTypes.ToListAsync();
@@ -58,8 +57,10 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
+
             _db.LeaveTypes.Add(lt);
             await _db.SaveChangesAsync();
+
             return new LeaveTypeResponseDTO
             {
                 Id = lt.Id, Name = lt.Name,
@@ -69,8 +70,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
-        // ─── Requests ────────────────────────────────────────────────────────────
-
+        //  Requests
         public async Task<LeaveRequestResponseDTO> SubmitLeaveRequestAsync(int employeeId, LeaveRequestCreateDTO dto, IFormFile? justification)
         {
             var leaveType = await _db.LeaveTypes.FindAsync(dto.LeaveTypeId)
@@ -110,6 +110,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
+            
             _db.LeaveRequests.Add(request);
 
             // Reserve pending days

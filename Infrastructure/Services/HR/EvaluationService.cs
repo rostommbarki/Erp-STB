@@ -23,6 +23,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
+
             _db.EvaluationTemplates.Add(template);
             await _db.SaveChangesAsync();
 
@@ -55,8 +56,10 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
+
             _db.EvaluationForms.Add(form);
             await _db.SaveChangesAsync();
+            
             return await MapFormToResponseAsync(form.Id);
         }
 

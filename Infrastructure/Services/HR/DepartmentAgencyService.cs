@@ -43,8 +43,11 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
+
             _db.Departments.Add(dept);
             await _db.SaveChangesAsync();
+
+            // success response
             return await GetByIdAsync(dept.Id);
         }
 
@@ -56,16 +59,28 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             if (dto.Description != null) dept.Description = dto.Description;
             if (dto.ParentDepartmentId.HasValue) dept.ParentDepartmentId = dto.ParentDepartmentId;
             if (dto.ManagerId.HasValue) dept.ManagerId = dto.ManagerId;
+
             await _db.SaveChangesAsync();
+
+            // success response
             return await GetByIdAsync(id);
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task<object> DeleteAsync(int id)
         {
             var dept = await _db.Departments.FindAsync(id)
                 ?? throw new KeyNotFoundException($"Department {id} not found.");
+
             _db.Departments.Remove(dept);
+
             await _db.SaveChangesAsync();
+
+            // success response
+            return new
+            {
+                success = true,
+                message = "Department deleted successfully"
+            };
         }
 
         private static DepartmentResponseDTO MapToDTO(Department d) => new()
@@ -98,6 +113,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 .Include(a => a.Employees)
                 .FirstOrDefaultAsync(a => a.Id == id)
                 ?? throw new KeyNotFoundException($"Agency {id} not found.");
+
             return MapToDTO(agency);
         }
 
@@ -114,6 +130,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
             _db.Agencies.Add(agency);
             await _db.SaveChangesAsync();
+
             return await GetByIdAsync(agency.Id);
         }
 
@@ -121,20 +138,32 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var agency = await _db.Agencies.FindAsync(id)
                 ?? throw new KeyNotFoundException($"Agency {id} not found.");
+
             if (dto.Name != null) agency.Name = dto.Name;
             if (dto.Address != null) agency.Address = dto.Address;
             if (dto.City != null) agency.City = dto.City;
             if (dto.Phone != null) agency.Phone = dto.Phone;
+
             await _db.SaveChangesAsync();
+
             return await GetByIdAsync(id);
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task<object> DeleteAsync(int id)
         {
             var agency = await _db.Agencies.FindAsync(id)
                 ?? throw new KeyNotFoundException($"Agency {id} not found.");
+
             _db.Agencies.Remove(agency);
+
             await _db.SaveChangesAsync();
+
+            // success repsonse
+            return new
+            {
+                success = true,
+                message = "Agency deleted successfully"
+            };
         }
 
         private static AgencyResponseDTO MapToDTO(Agency a) => new()

@@ -71,13 +71,13 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         }
 
         // Get children of a specified employee
-        public async Task<object> GetEmployeeChildrenAsync(int userId)
+        public async Task<object> GetEmployeeChildrenAsync(int employeeId)
         {
-            var employee = await _db.Users.FindAsync(userId)
+            var employee = await _db.Employees.FindAsync(employeeId)
                 ?? throw new KeyNotFoundException("Employee not found.");
 
             var children = await _db.Child
-                .Where(c => c.EmployeeId == userId)
+                .Where(c => c.EmployeeId == employeeId)
                 .OrderBy(c => c.BirthDate)
                 .Select(c => new
                 {
@@ -89,6 +89,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 })
                 .ToListAsync();
 
+            // success response
             return new
             {
                 success = true,
@@ -118,7 +119,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             // Apply updates only if values have changed
             if (dto.EmployeeId != null)
             {
-                var exists = await _db.Users.AnyAsync(u => u.Id == dto.EmployeeId);
+                var exists = await _db.Employees.AnyAsync(u => u.Id == dto.EmployeeId);
 
                 if (!exists)
                     throw new KeyNotFoundException("Employee not found.");
@@ -132,6 +133,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             await _db.SaveChangesAsync();
 
+            // success response
             return new
             {
                 success = true,
@@ -156,6 +158,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             _db.Child.Remove(childToDelete);
             await _db.SaveChangesAsync();
 
+            // success reponse
             return new
             {
                 success = true,

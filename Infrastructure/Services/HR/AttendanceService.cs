@@ -40,6 +40,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             _db.AttendanceRecords.Add(record);
             await _db.SaveChangesAsync();
+
             return await MapAsync(record.Id);
         }
 
@@ -74,7 +75,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
         public async Task<MonthlyAttendanceReportDTO> GetMonthlyReportAsync(int employeeId, int year, int month)
         {
-            var employee = await _db.Users.FindAsync(employeeId)
+            var employee = await _db.Employees.FindAsync(employeeId)
                 ?? throw new KeyNotFoundException($"Employee {employeeId} not found.");
 
             var records = await _db.AttendanceRecords
@@ -91,7 +92,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return new MonthlyAttendanceReportDTO
             {
                 EmployeeId = employeeId,
-                EmployeeName = $"{employee.FirstName} {employee.LastName}",
+                EmployeeName = $"{employee.User.FirstName} {employee.User.LastName}",
                 Month = month,
                 Year = year,
                 WorkingDaysInMonth = workingDays,

@@ -15,7 +15,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         // Add CNSS details to an employee
         public async Task<object> AddCnssDetailsAsync(AddCnssDetailsDTO dto)
         {
-            var employee = await _db.Users.FindAsync(dto.EmployeeId) 
+            var employee = await _db.Employees.FindAsync(dto.EmployeeId) 
                 ?? throw new KeyNotFoundException("Employee not found");
 
             var existing = await _db.CNSS.FirstOrDefaultAsync(c => c.EmployeeId == dto.EmployeeId);
@@ -60,6 +60,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             await _db.SaveChangesAsync();
 
+            // success response
             return new
             {
                 success = true,

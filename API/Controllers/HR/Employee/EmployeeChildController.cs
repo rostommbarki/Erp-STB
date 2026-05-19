@@ -21,10 +21,10 @@ namespace ERP_Platform_API.API.Controllers.HR.Employee
             return CreatedAtAction(nameof(AddChild), new { userId }, result);
         }
 
-        [HttpGet("all/{userId}")]
-        public async Task<IActionResult> GetChildren(int userId)
+        [HttpGet("all/{employeeId}")]
+        public async Task<IActionResult> GetChildren(int employeeId)
         {
-            var result = await _svc.GetEmployeeChildrenAsync(userId);
+            var result = await _svc.GetEmployeeChildrenAsync(employeeId);
             return Ok(result);
         }
 

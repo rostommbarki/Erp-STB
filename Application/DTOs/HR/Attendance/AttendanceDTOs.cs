@@ -2,7 +2,6 @@ namespace ERP_Platform_API.Application.DTOs.HR.Attendance
 {
     public class ClockInDTO
     {
-        public int EmployeeId { get; set; }
         public DateOnly Date { get; set; }
         public TimeOnly ClockIn { get; set; }
         public string? Notes { get; set; }
@@ -10,7 +9,6 @@ namespace ERP_Platform_API.Application.DTOs.HR.Attendance
 
     public class ClockOutDTO
     {
-        public int EmployeeId { get; set; }
         public DateOnly Date { get; set; }
         public TimeOnly ClockOut { get; set; }
     }

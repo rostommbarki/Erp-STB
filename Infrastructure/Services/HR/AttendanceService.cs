@@ -14,14 +14,14 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         private static readonly TimeOnly ShiftStart = new(8, 0);
         private static readonly TimeOnly ShiftEnd = new(17, 0);
 
-        public async Task<AttendanceRecordResponseDTO> ClockInAsync(ClockInDTO dto)
+        public async Task<AttendanceRecordResponseDTO> ClockInAsync(int EmployeeId, ClockInDTO dto)
         {
             var existing = await _db.AttendanceRecords
-                .FirstOrDefaultAsync(a => a.EmployeeId == dto.EmployeeId 
+                .FirstOrDefaultAsync(a => a.EmployeeId == EmployeeId 
                             && a.Date == dto.Date);
 
             if (existing != null)
-                throw new InvalidOperationException($"Employee {dto.EmployeeId} already has a clock-in for {dto.Date}.");
+                throw new InvalidOperationException($"Employee {EmployeeId} already has a clock-in for {dto.Date}.");
 
             var lateMinutes = 0;
             if (dto.ClockIn > ShiftStart)
@@ -29,7 +29,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             var record = new AttendanceRecord
             {
-                EmployeeId = dto.EmployeeId,
+                EmployeeId = EmployeeId,
                 Date = dto.Date,
                 ClockIn = dto.ClockIn,
                 LateMinutes = lateMinutes,
@@ -44,12 +44,12 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return await MapAsync(record.Id);
         }
 
-        public async Task<AttendanceRecordResponseDTO> ClockOutAsync(ClockOutDTO dto)
+        public async Task<AttendanceRecordResponseDTO> ClockOutAsync(int EmployeeId, ClockOutDTO dto)
         {
             var record = await _db.AttendanceRecords
-                .FirstOrDefaultAsync(a => a.EmployeeId == dto.EmployeeId 
+                .FirstOrDefaultAsync(a => a.EmployeeId == EmployeeId 
                         && a.Date == dto.Date)
-                ?? throw new KeyNotFoundException($"No clock-in found for employee {dto.EmployeeId} on {dto.Date}.");
+                ?? throw new KeyNotFoundException($"No clock-in found for employee {EmployeeId} on {dto.Date}.");
 
             if (record.ClockOut.HasValue)
                 throw new InvalidOperationException("Employee already clocked out today.");

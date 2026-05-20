@@ -1,26 +1,42 @@
 using ERP_Platform_API.Application.DTOs.HR.Attendance;
 using ERP_Platform_API.Application.Interfaces.HR;
+using ERP_Platform_API.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace ERP_Platform_API.API.Controllers.HR
 {
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
-    public class AttendanceController(IAttendanceService attendanceService) : ControllerBase
+    public class AttendanceController(
+        IAttendanceService attendanceService, 
+        AppDbContext db) : ControllerBase
     {
         private readonly IAttendanceService _svc = attendanceService;
+        private readonly AppDbContext _db = db;
 
         /// <summary>Record employee clock-in</summary>
         [HttpPost("clock-in")]
         public async Task<IActionResult> ClockIn([FromBody] ClockInDTO dto)
-            => Ok(await _svc.ClockInAsync(dto));
+        {
+            var employeeId = await GetEmployeeIdAsync();
+            var result = await _svc.ClockInAsync(employeeId, dto);
+
+            return Ok(result);
+        }
 
         /// <summary>Record employee clock-out (calculates overtime automatically)</summary>
         [HttpPost("clock-out")]
         public async Task<IActionResult> ClockOut([FromBody] ClockOutDTO dto)
-            => Ok(await _svc.ClockOutAsync(dto));
+        {
+            var employeeId = await GetEmployeeIdAsync();
+            var result = await _svc.ClockOutAsync(employeeId, dto);
+
+            return Ok(result);
+        }
 
         /// <summary>Get today's attendance record for an employee</summary>
         [HttpGet("today/{employeeId:int}")]
@@ -45,5 +61,21 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> GetByDateRange(int employeeId,
             [FromQuery] DateOnly from, [FromQuery] DateOnly to)
             => Ok(await _svc.GetEmployeeAttendanceAsync(employeeId, from, to));
+
+        
+        private async Task<int> GetEmployeeIdAsync()
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(userIdClaim, out var userId))
+                throw new UnauthorizedAccessException("Invalid token.");
+
+            var employee = await _db.Employees
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.UserId == userId)
+                    ?? throw new UnauthorizedAccessException("Employee profile not found.");
+
+            return employee.Id;
+        }
     }
 }

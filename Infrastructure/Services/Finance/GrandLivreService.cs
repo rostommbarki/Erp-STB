@@ -32,6 +32,16 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
             var query = _db.JournalEntryLines
                 .AsNoTracking()
                 .Where(l => l.AccountId == filter.AccountId);
+            
+            // normalize all incoming filter dates to UTC before using them in EF queries to avoid
+            // filtering errors
+            var dateFrom = filter.DateFrom.HasValue
+                ? DateTime.SpecifyKind(filter.DateFrom.Value, DateTimeKind.Utc)
+                : (DateTime?)null;
+
+            var dateTo = filter.DateTo.HasValue
+                ? DateTime.SpecifyKind(filter.DateTo.Value, DateTimeKind.Utc)
+                : (DateTime?)null;
 
             // Status filter
             if (!filter.IncludeUnposted)
@@ -39,10 +49,10 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
 
             // Date filters
             if (filter.DateFrom.HasValue)
-                query = query.Where(l => l.JournalEntry.EntryDate >= filter.DateFrom.Value);
+                query = query.Where(l => l.JournalEntry.EntryDate >= dateFrom.Value);
 
             if (filter.DateTo.HasValue)
-                query = query.Where(l => l.JournalEntry.EntryDate <= filter.DateTo.Value);
+                query = query.Where(l => l.JournalEntry.EntryDate <= dateTo.Value);
 
             // Total count for pagination
             var totalCount = await query.CountAsync();
@@ -76,7 +86,7 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
                 .Where(l =>
                     l.AccountId == filter.AccountId &&
                     (filter.IncludeUnposted || l.JournalEntry.Status == JournalEntryStatus.Posted) &&
-                    (filter.DateFrom == null || l.JournalEntry.EntryDate >= filter.DateFrom.Value))
+                    (filter.DateFrom == null || l.JournalEntry.EntryDate >= dateFrom.Value))
                 .OrderBy(l => l.JournalEntry.EntryDate)
                 .ThenBy(l => l.JournalEntry.Reference)
                 .Take((filter.Page - 1) * filter.PageSize) // lines before this page
@@ -164,6 +174,14 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
             // Only leaf accounts have movements — group accounts are summaries
             accountQuery = accountQuery.Where(a => a.IsLeaf);
 
+            var dateFrom = filter.DateFrom.HasValue
+                ? DateTime.SpecifyKind(filter.DateFrom.Value, DateTimeKind.Utc)
+                : (DateTime?)null;
+
+            var dateTo = filter.DateTo.HasValue
+                ? DateTime.SpecifyKind(filter.DateTo.Value, DateTimeKind.Utc)
+                : (DateTime?)null;
+
             // Fetch accounts with their aggregated movements
             var accounts = await accountQuery
                 .OrderBy(a => a.Code)
@@ -180,15 +198,15 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
                     TotalDebit = a.JournalEntryLines
                         .Where(l =>
                             l.JournalEntry.Status == JournalEntryStatus.Posted &&
-                            (filter.DateFrom == null || l.JournalEntry.EntryDate >= filter.DateFrom) &&
-                            (filter.DateTo == null || l.JournalEntry.EntryDate <= filter.DateTo))
+                            (filter.DateFrom == null || l.JournalEntry.EntryDate >= dateFrom.Value) &&
+                            (filter.DateTo == null || l.JournalEntry.EntryDate <= dateTo.Value))
                         .Sum(l => l.Debit),
 
                     TotalCredit = a.JournalEntryLines
                         .Where(l =>
                             l.JournalEntry.Status == JournalEntryStatus.Posted &&
-                            (filter.DateFrom == null || l.JournalEntry.EntryDate >= filter.DateFrom) &&
-                            (filter.DateTo == null || l.JournalEntry.EntryDate <= filter.DateTo))
+                            (filter.DateFrom == null || l.JournalEntry.EntryDate >= dateFrom.Value) &&
+                            (filter.DateTo == null || l.JournalEntry.EntryDate <= dateTo.Value))
                         .Sum(l => l.Credit)
                 })
                 .ToListAsync();
@@ -252,7 +270,10 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
         // Balance Âgée
         public async Task<object> GetBalanceAgeeAsync(BalanceAgeeFilterDTO filter)
         {
-            var asOf = filter.AsOfDate.Date;
+            var asOf = DateTime.SpecifyKind(
+                filter.AsOfDate.Date,
+                DateTimeKind.Utc
+            );
 
             // Fetch all unmatched lines from posted entries up to asOfDate
             var linesQuery = _db.JournalEntryLines
@@ -260,7 +281,7 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
                 .Where(l =>
                     l.MatchingId == null &&
                     l.JournalEntry.Status == JournalEntryStatus.Posted &&
-                    l.JournalEntry.EntryDate <= filter.AsOfDate);
+                    l.JournalEntry.EntryDate <= asOf);
 
             if (filter.Class.HasValue)
                 linesQuery = linesQuery

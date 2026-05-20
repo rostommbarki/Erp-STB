@@ -385,6 +385,12 @@ namespace ERP_Platform_API.Infrastructure.Data
             modelBuilder.Entity<BudgetLine>()
                 .Property(b => b.ConsumedAmount)
                 .HasPrecision(18, 3);
+
+            modelBuilder.Entity<RegulatoryReport>()
+                .HasOne(rr => rr.GeneratedBy)
+                .WithMany()
+                .HasForeignKey(rr => rr.GeneratedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
 
 

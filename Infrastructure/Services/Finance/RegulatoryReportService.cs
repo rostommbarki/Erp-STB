@@ -365,8 +365,13 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
         // key = account code prefix (first 2 digits), value = net balance
         private async Task<List<AccountBalance>> GetAccountBalancesAsync(int year)
         {
-            var periodStart = new DateTime(year, 1, 1);
-            var periodEnd = new DateTime(year, 12, 31, 23, 59, 59);
+            var periodStart = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+            var periodEnd = new DateTime(
+                year, 
+                12, 31, 23, 59, 59,
+                DateTimeKind.Utc
+            );
 
             return await _db.JournalEntryLines
                 .AsNoTracking()

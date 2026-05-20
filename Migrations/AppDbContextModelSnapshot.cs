@@ -609,9 +609,6 @@ namespace ERP_Platform_API.Migrations
                     b.Property<DateTime>("GeneratedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("GeneratedById")
-                        .HasColumnType("integer");
-
                     b.Property<int>("GeneratedByUserId")
                         .HasColumnType("integer");
 
@@ -630,7 +627,7 @@ namespace ERP_Platform_API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GeneratedById");
+                    b.HasIndex("GeneratedByUserId");
 
                     b.ToTable("RegulatoryReports");
                 });
@@ -1724,8 +1721,8 @@ namespace ERP_Platform_API.Migrations
                 {
                     b.HasOne("ERP_Platform_API.Domain.Entities.User", "GeneratedBy")
                         .WithMany()
-                        .HasForeignKey("GeneratedById")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("GeneratedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("GeneratedBy");

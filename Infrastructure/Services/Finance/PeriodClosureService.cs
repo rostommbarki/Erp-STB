@@ -561,13 +561,20 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
             PeriodClosure closure)
         {
             var periodStart = closure.Type == ClosureType.Annual
-                ? new DateTime(closure.Year, 1, 1)
-                : new DateTime(closure.Year, closure.Month, 1);
+                ? new DateTime(closure.Year, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                : new DateTime(closure.Year, closure.Month, 1, 0, 0, 0, DateTimeKind.Utc);
 
             var periodEnd = closure.Type == ClosureType.Annual
-                ? new DateTime(closure.Year, 12, 31, 23, 59, 59)
-                : new DateTime(closure.Year, closure.Month,
-                    DateTime.DaysInMonth(closure.Year, closure.Month), 23, 59, 59);
+                ? new DateTime(closure.Year, 12, 31, 23, 59, 59, DateTimeKind.Utc)
+                : new DateTime(
+                    closure.Year,
+                    closure.Month,
+                    DateTime.DaysInMonth(closure.Year, closure.Month),
+                    23,
+                    59,
+                    59,
+                    DateTimeKind.Utc
+                );
 
             return stepName switch
             {

@@ -342,6 +342,9 @@ namespace ERP_Platform_API.Infrastructure.Services.Finance
                 .FirstOrDefaultAsync(e => e.Id == id)
                     ?? throw new KeyNotFoundException("Journal entry not found.");
 
+            if (entry.Status == JournalEntryStatus.Posted)
+                throw new InvalidOperationException("Journal Entries already posted");
+
             if (entry.Status != JournalEntryStatus.Draft)
                 throw new InvalidOperationException(
                     $"Only draft entries can be posted. This entry is '{entry.Status}'.");

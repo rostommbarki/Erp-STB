@@ -1,7 +1,9 @@
 using ERP_Platform_API.Application.DTOs.HR.Employee;
 using ERP_Platform_API.Application.Interfaces.HR;
+using ERP_Platform_API.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
 namespace ERP_Platform_API.API.Controllers.HR
@@ -16,18 +18,20 @@ namespace ERP_Platform_API.API.Controllers.HR
         ILeaveService leaveService,
         IPayrollService payrollService,
         IEmployeeService employeeService,
-        IEvaluationService evaluationService) : ControllerBase
+        IEvaluationService evaluationService,
+        AppDbContext db) : ControllerBase
     {
         private readonly ILeaveService _leaveSvc = leaveService;
         private readonly IPayrollService _payrollSvc = payrollService;
         private readonly IEmployeeService _empSvc = employeeService;
         private readonly IEvaluationService _evalSvc = evaluationService;
+        private readonly AppDbContext _db = db;
 
         /// <summary>Get my leave balances for the current year</summary>
         [HttpGet("leave-balances")]
         public async Task<IActionResult> GetLeaveBalances([FromQuery] int? year)
         {
-            var id = GetUserId();
+            var id = await GetEmployeeIdAsync();
             return Ok(await _leaveSvc.GetLeaveBalancesAsync(id, year ?? DateTime.UtcNow.Year));
         }
 
@@ -35,7 +39,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpGet("leave-requests")]
         public async Task<IActionResult> GetMyLeaveRequests()
         {
-            var id = GetUserId();
+            var id = await GetEmployeeIdAsync();
             return Ok(await _leaveSvc.GetAllLeaveRequestsAsync(id));
         }
 
@@ -43,7 +47,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpGet("payslips")]
         public async Task<IActionResult> GetMyPayslips()
         {
-            var id = GetUserId();
+            var id = await GetEmployeeIdAsync();
             return Ok(await _payrollSvc.GetPayslipsByEmployeeAsync(id));
         }
 
@@ -59,7 +63,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpGet("evaluations")]
         public async Task<IActionResult> GetMyEvaluations()
         {
-            var id = GetUserId();
+            var id = await GetEmployeeIdAsync();
             return Ok(await _evalSvc.GetEvaluationsByEmployeeAsync(id));
         }
 
@@ -67,7 +71,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpGet("profile")]
         public async Task<IActionResult> GetProfile()
         {
-            var id = GetUserId();
+            var id = await GetEmployeeIdAsync();
             return Ok(await _empSvc.GetByIdAsync(id));
         }
 
@@ -75,7 +79,7 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpPut("profile")]
         public async Task<IActionResult> UpdateProfile([FromBody] EmployeePersonalUpdateDTO dto)
         {
-            var id = GetUserId();
+            var id = await GetEmployeeIdAsync();
             var updateDto = new EmployeeUpdateDTO
             {
                 Phone = dto.Phone,
@@ -88,15 +92,24 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpPost("profile/photo")]
         public async Task<IActionResult> UploadPhoto(IFormFile photo)
         {
-            var id = GetUserId();
+            var id = await GetEmployeeIdAsync();
             var url = await _empSvc.UploadPhotoAsync(id, photo);
             return Ok(new { photoUrl = url });
         }
 
-        private int GetUserId()
+        private async Task<int> GetEmployeeIdAsync()
         {
-            var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            return int.TryParse(claim, out var id) ? id : throw new UnauthorizedAccessException("Invalid token.");
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(userIdClaim, out var userId))
+                throw new UnauthorizedAccessException("Invalid token.");
+
+            var employee = await _db.Employees
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.UserId == userId)
+                    ?? throw new UnauthorizedAccessException("Employee profile not found.");
+
+            return employee.Id;
         }
     }
 }

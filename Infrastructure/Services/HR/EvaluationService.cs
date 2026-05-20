@@ -40,9 +40,10 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
         public async Task<EvaluationFormResponseDTO> CreateEvaluationFormAsync(EvaluationFormCreateDTO dto)
         {
-            var alreadyExists = await _db.EvaluationForms.AnyAsync(f =>
-                f.EmployeeId == dto.EmployeeId 
+            var alreadyExists = await _db.EvaluationForms.AnyAsync(
+                f => f.EmployeeId == dto.EmployeeId 
                 && f.EvaluationYear == dto.EvaluationYear);
+
             if (alreadyExists)
                 throw new InvalidOperationException($"Evaluation form for employee {dto.EmployeeId} for year {dto.EvaluationYear} already exists.");
 
@@ -60,10 +61,12 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             _db.EvaluationForms.Add(form);
             await _db.SaveChangesAsync();
             
+            // success response
             return await MapFormToResponseAsync(form.Id);
         }
 
-        public async Task<EvaluationFormResponseDTO> GetEvaluationFormByIdAsync(int id) => await MapFormToResponseAsync(id);
+        public async Task<EvaluationFormResponseDTO> GetEvaluationFormByIdAsync(int id) 
+            => await MapFormToResponseAsync(id);
 
         public async Task<IEnumerable<EvaluationFormResponseDTO>> GetEvaluationsByEmployeeAsync(int employeeId)
         {
@@ -147,15 +150,17 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return await MapFormToResponseAsync(formId);
         }
 
-        // ─── Helpers ──────────────────────────────────────────────────────────────
+        // Helpers
 
         private async Task<EvaluationFormResponseDTO> MapFormToResponseAsync(int id)
         {
             var form = await _db.EvaluationForms
                 .Include(f => f.Template)
                 .Include(f => f.Employee)
+                    .ThenInclude(e => e.User)
                 .FirstOrDefaultAsync(f => f.Id == id)
                 ?? throw new KeyNotFoundException("Evaluation form not found.");
+                
             return MapFormToDTO(form);
         }
 

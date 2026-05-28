@@ -386,19 +386,16 @@ namespace ERP_Platform_API.Infrastructure.Services
         // RESET PASSWORD
         public async Task<object> ResetPasswordAsync(string token, string email, ResetPasswordRequestDTO dto)
         {
+            // Verify password confirmation
+            if (dto.NewPassword != dto.ConfirmPassword)
+                throw new InvalidOperationException("Passwords do not match.");
+
             var resetPasswordToken = await _db.PasswordResets
                 .Include(e => e.User)
                 .Where(e => e.Email == email && !e.IsUsed && e.ExpiresAt > DateTime.UtcNow)
                 .OrderByDescending(e => e.CreatedAt)
                 .FirstOrDefaultAsync()
-                    ?? throw new KeyNotFoundException("Reset token not found or has expired.");
-
-            // Check token exists and hasn't expired
-            if (resetPasswordToken == null)
-                throw new InvalidOperationException("No password reset was requested.");
-
-            if (resetPasswordToken.ExpiresAt < DateTime.UtcNow)
-                throw new InvalidOperationException("Password reset token has expired.");
+                    ?? throw new KeyNotFoundException("Reset link is corrupted or has expired");
 
             // Verify the raw token against the stored hash
             if (!BCrypt.Net.BCrypt.Verify(token, resetPasswordToken.ResetToken))
@@ -413,10 +410,11 @@ namespace ERP_Platform_API.Infrastructure.Services
 
             await _db.SaveChangesAsync();
 
+            // success response
             return new
             {
                 success = true,
-                message = "A reset password email was sent to your inbox. Please check it out !"
+                message = "Password reset successfully"
             };
         }
     }

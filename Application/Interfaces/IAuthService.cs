@@ -1,4 +1,5 @@
-﻿using ERP_Platform_API.Application.DTOs.Auth;
+﻿using System.Security.Claims;
+using ERP_Platform_API.Application.DTOs.Auth;
 
 namespace ERP_Platform_API.Services.Interfaces
 {
@@ -6,10 +7,10 @@ namespace ERP_Platform_API.Services.Interfaces
     {
         Task<AuthResponseDTO> RegisterAsync(RegisterRequestDTO dto);
         Task<AuthResponseDTO> LoginAsync(LoginRequestDTO dto);
-        Task<AuthResponseDTO> RefreshTokenAsync(string refreshToken);
-        Task LogoutAsync(string refreshToken);
+        Task<AuthResponseDTO> RefreshTokenAsync();
+        Task<object> LogoutAsync(string refreshToken);
         Task<UserDTO> GetProfileAsync(int userId);
-
+        Task<object> GetMeAsync(ClaimsPrincipal userClaims);
         Task<object> VerifyEmailAsync(string token, string email);
 
         Task<object> ResendEmailVerificationAsync(string Email);

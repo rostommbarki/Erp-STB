@@ -27,10 +27,10 @@ namespace ERP_Platform_API.API.Controllers
             return Ok(result);
         }
 
-        [HttpPost("refresh-token")]
-        public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDTO dto)
+        [HttpPost("refresh")]
+        public async Task<IActionResult> RefreshToken()
         {
-            var result = await _authService.RefreshTokenAsync(dto.RefreshToken);
+            var result = await _authService.RefreshTokenAsync();
             return Ok(result);
         }
 
@@ -38,8 +38,22 @@ namespace ERP_Platform_API.API.Controllers
         [HttpPost("logout")]
         public async Task<IActionResult> Logout([FromBody] RefreshTokenRequestDTO dto)
         {
-            await _authService.LogoutAsync(dto.RefreshToken);
-            return NoContent();
+            var result = await _authService.LogoutAsync(dto.RefreshToken);
+            return Ok(result);
+        }
+
+        [Authorize]
+        [HttpGet("me")]
+        public async Task<IActionResult> GetCurrentUser()
+        {
+            var user = await _authService.GetMeAsync(User);
+
+            if (user is null)
+            {
+                return Unauthorized();
+            }
+
+            return Ok(user);
         }
 
         [Authorize]

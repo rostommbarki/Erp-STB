@@ -4,9 +4,8 @@ using ERP_Platform_API.Infrastructure.Data;
 using ERP_Platform_API.Infrastructure.Helpers;
 using ERP_Platform_API.Services.Interfaces;
 using ERP_Platform_API.Domain.Entities;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace ERP_Platform_API.Infrastructure.Services
 {
@@ -23,6 +22,7 @@ namespace ERP_Platform_API.Infrastructure.Services
         private readonly IJwtService _jwtService = jwtService;
         private readonly IEmailService _emailService = emailService;
         private readonly ILogger<AuthService> _logger = logger;
+        private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
         private readonly AuthHelpers _authHelpers = new(db, jwtService, config, httpContextAccessor);
 
         // REGISTER
@@ -102,7 +102,8 @@ namespace ERP_Platform_API.Infrastructure.Services
             // Find user by email — always load Role for token claims
             var user = await _db.Users
                 .Include(u => u.Role)
-                .FirstOrDefaultAsync(u => u.Email == dto.Email.ToLower());
+                .FirstOrDefaultAsync(u => u.Email == dto.Email.ToLower())
+                    ?? throw new KeyNotFoundException("User doesn't exists");
 
             // Verify user exists and password matches
             if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.Password))
@@ -129,9 +130,16 @@ namespace ERP_Platform_API.Infrastructure.Services
         }
 
         // REFRESH TOKEN
-        public async Task<AuthResponseDTO> RefreshTokenAsync(string refreshToken)
+        public async Task<AuthResponseDTO> RefreshTokenAsync()
         {
-            // 1. Find the token in DB — must be valid, not revoked, not expired
+            var refreshToken = _httpContextAccessor.HttpContext?
+                .Request
+                .Cookies["refresh_token"];
+
+            if (string.IsNullOrEmpty(refreshToken))
+                throw new UnauthorizedAccessException("Refresh token missing.");
+
+            // Find the token in DB
             var storedToken = await _db.RefreshTokens
                 .Include(rt => rt.User)
                     .ThenInclude(u => u.Role)
@@ -146,36 +154,79 @@ namespace ERP_Platform_API.Infrastructure.Services
             if (storedToken.ExpiresAt < DateTime.UtcNow)
                 throw new UnauthorizedAccessException("Refresh token has expired. Please log in again.");
 
-            // 2. Revoke the used token — this is refresh token rotation
-            // Every refresh issues a brand new token and invalidates the old one
-            // If someone steals a refresh token and uses it, the legitimate user's
-            // next refresh will fail, alerting you to a potential breach
+            // Revoke the used token
             storedToken.IsRevoked = true;
             storedToken.RevokedAt = DateTime.UtcNow;
 
-            // 3. Issue new tokens
+            // Issue new tokens
             var newAccessToken = _jwtService.GenerateAccessToken(storedToken.User);
             var newRefreshToken = await _authHelpers.CreateAndStoreRefreshTokenAsync(storedToken.User.Id);
 
             await _db.SaveChangesAsync();
 
+            _authHelpers.SetAuthCookies(newAccessToken, newRefreshToken);
+
             return AuthHelpers.BuildAuthResponse(storedToken.User);
         }
 
         // LOGOUT
-        public async Task LogoutAsync(string refreshToken)
+        public async Task<object> LogoutAsync(string refreshToken)
         {
             var storedToken = await _db.RefreshTokens
                 .FirstOrDefaultAsync(rt => rt.Token == refreshToken);
 
             // Silently succeed even if token not found — idempotent logout
             if (storedToken == null || storedToken.IsRevoked)
-                return;
+                return new {
+                    success = true,
+                    message = "Déconnexion avec succès"
+                };
 
             storedToken.IsRevoked = true;
             storedToken.RevokedAt = DateTime.UtcNow;
 
             await _db.SaveChangesAsync();
+
+            // success response
+            return new {
+                success = true,
+                message = "Déconnexion avec succès"
+            };
+        }
+
+        // Get Me - To return the current authenticated user
+        public async Task<object> GetMeAsync(ClaimsPrincipal userClaims)
+        {
+            var userIdClaim = userClaims.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrWhiteSpace(userIdClaim))
+            {
+                return null;
+            }
+
+            var user = await _db.Users
+                .AsNoTracking()
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.Id == int.Parse(userIdClaim));
+
+            if (user is null)
+            {
+                return null;
+            }
+
+            // success response
+            return new 
+            {
+                user.Id,
+                user.Email,
+                user.FirstName,
+                user.LastName,
+                Role = new {
+                    Id = user.Role.Id,
+                    Name = user.Role.Name
+                },
+                user.IsApproved
+            };
         }
 
         // GET PROFILE

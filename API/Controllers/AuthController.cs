@@ -86,9 +86,9 @@ namespace ERP_Platform_API.API.Controllers
         [HttpPost("request-password-reset")]
         public async Task<IActionResult> RequestPasswordReset([FromBody] RequestPasswordResetDTO dto)
         {
-            await _authService.RequestPasswordResetAsync(dto.Email);
+            var result = await _authService.RequestPasswordResetAsync(dto.Email);
 
-            return Ok(new { message = "If that email exists, a reset link has been sent." });
+            return Ok(result);
         }
 
         [HttpPost("reset-password")]

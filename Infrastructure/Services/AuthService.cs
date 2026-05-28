@@ -339,8 +339,8 @@ namespace ERP_Platform_API.Infrastructure.Services
                 .FirstOrDefaultAsync(u => u.Email == email.ToLower());
 
             // Silently return if user not found to prevent email enumeration
-            if (user == null) return new{
-                message = "If that email exists, a reset link has been sent."
+            if (user == null) return new {
+                message = "A reset password email is sent to your inbox. Please check it out"
             };
 
             // Generate a short-lived and single-use reset token
@@ -375,10 +375,11 @@ namespace ERP_Platform_API.Infrastructure.Services
                 }
             });
 
+            // success response
             return new
             {
                 success = true,
-                message = "A reset password email was sent to your inbox. Please check it out !"
+                message = "A reset password email is sent to your inbox. Please check it out"
             };
         }
 

@@ -343,6 +343,18 @@ namespace ERP_Platform_API.Infrastructure.Services
                 message = "A reset password email is sent to your inbox. Please check it out"
             };
 
+            // Revoke all previous reset tokens
+            var oldTokens = await _db.PasswordResets
+                .Where(r => r.Email == email.ToLower() && !r.IsUsed)
+                .ToListAsync();
+
+            foreach (var token in oldTokens)
+            {
+                token.IsUsed = true;
+                token.UpdatedAt = DateTime.UtcNow;
+                token.ExpiresAt = DateTime.UtcNow;
+            }
+
             // Generate a short-lived and single-use reset token
             var resetToken = Convert.ToBase64String(
                 System.Security.Cryptography.RandomNumberGenerator.GetBytes(64)
@@ -383,7 +395,7 @@ namespace ERP_Platform_API.Infrastructure.Services
             };
         }
 
-        // RESET PASSWORD
+        // Reset Password Method
         public async Task<object> ResetPasswordAsync(string token, string email, ResetPasswordRequestDTO dto)
         {
             // Verify password confirmation
@@ -399,7 +411,7 @@ namespace ERP_Platform_API.Infrastructure.Services
 
             // Verify the raw token against the stored hash
             if (!BCrypt.Net.BCrypt.Verify(token, resetPasswordToken.ResetToken))
-                throw new UnauthorizedAccessException("Invalid reset token.");
+                throw new InvalidOperationException("Invalid reset token.");
 
             // Update password and clear reset token fields
             resetPasswordToken.User.Password = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
@@ -415,6 +427,26 @@ namespace ERP_Platform_API.Infrastructure.Services
             {
                 success = true,
                 message = "Password reset successfully"
+            };
+        }
+
+        // Verify the Reset Password Token validity
+        public async Task<object> VerifyResetTokenAsync(string token, string email)
+        {
+            var resetPasswordToken = await _db.PasswordResets
+                .Where(e => e.Email == email && !e.IsUsed && e.ExpiresAt > DateTime.UtcNow)
+                .OrderByDescending(e => e.CreatedAt)
+                .FirstOrDefaultAsync()
+                    ?? throw new KeyNotFoundException("Reset link is corrupted or has expired");
+
+            if (!BCrypt.Net.BCrypt.Verify(token, resetPasswordToken.ResetToken))
+                throw new KeyNotFoundException("Reset link is corrupted or has expired");
+
+            // success response
+            return new
+            {
+                success = true,
+                message = "Link is valid"
             };
         }
     }

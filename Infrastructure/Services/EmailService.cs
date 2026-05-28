@@ -88,7 +88,7 @@ namespace ERP_Platform_API.Infrastructure.Services
         public async Task SendPasswordResetEmailAsync(string toEmail, string firstName, string rawToken)
         {
             var encodedToken = Uri.EscapeDataString(rawToken);
-            var resetUrl = $"http://localhost:4200/reset-password?token={encodedToken}&email={Uri.EscapeDataString(toEmail)}";
+            var resetUrl = $"http://localhost:4200/reset-password?token={Uri.EscapeDataString(encodedToken)}&email={Uri.EscapeDataString(toEmail)}";
 
             var body = $"""
                 <html>

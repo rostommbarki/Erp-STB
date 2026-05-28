@@ -95,6 +95,14 @@ namespace ERP_Platform_API.API.Controllers
         public async Task<IActionResult> ResetPassword([FromQuery] string token, [FromQuery] string email, [FromBody] ResetPasswordRequestDTO dto)
         {
             var result = await _authService.ResetPasswordAsync(token, email, dto);
+
+            return Ok(result);
+        }
+
+        [HttpGet("verify-token")]
+        public async Task<IActionResult> VerifyToken([FromQuery] string token, [FromQuery] string email)
+        {
+            var result = await _authService.VerifyResetTokenAsync(token, email);
             
             return Ok(result);
         }

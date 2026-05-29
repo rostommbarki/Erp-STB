@@ -6,6 +6,8 @@ using ERP_Platform_API.Application.Interfaces.HR;
 using ERP_Platform_API.Domain.Entities;
 using ERP_Platform_API.Domain.Entities.HR;
 using ERP_Platform_API.Infrastructure.Data;
+using ERP_Platform_API.Infrastructure.Helpers;
+using ERP_Platform_API.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP_Platform_API.Infrastructure.Services.HR
@@ -13,13 +15,16 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
     public class EmployeeService(
         AppDbContext db,
         IHttpContextAccessor httpContextAccessor,
-        IEmailService emailService) : IEmployeeService
+        IEmailService emailService,
+        IJwtService jwtService, 
+        IConfiguration config) : IEmployeeService
     {
         private readonly AppDbContext _db = db;
         private readonly IHttpContextAccessor _http = httpContextAccessor;
         private readonly IEmailService _emailService = emailService;
+        private readonly AuthHelpers _authHelpers = new(db, jwtService, config, httpContextAccessor);
 
-        // ── CREATE ────────────────────────────────────────────────────────────
+        // Create an Eployee record
         public async Task<EmployeeResponseDTO> CreateEmployeeAsync(EmployeeCreateDTO dto)
         {
             // Validate everything BEFORE touching the database
@@ -71,6 +76,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             // Both User and Employee are created atomically.
             // If anything fails after the first SaveChangesAsync,
             // the entire transaction rolls back — no orphaned records.
+            // Generating Verification Token to store it in DB
+            var (rawToken, hashedToken, expiresAt) = await _authHelpers.GenerateVerificationToken();
 
             await using var transaction = await _db.Database.BeginTransactionAsync();
 
@@ -89,7 +96,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                     Password = BCrypt.Net.BCrypt.HashPassword(rawPassword),
                     RoleId = dto.RoleId ?? (int)UserRole.Employee,
                     IsApproved = dto.IsApproved,
-                    EmailVerifiedAt = DateTime.UtcNow,
+                    EmailVerifiedAt = null,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
@@ -129,6 +136,21 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 _db.Employees.Add(employee);
                 await _db.SaveChangesAsync(); // employee.Id is now populated
 
+                // Create Email Verification Token Object
+                var emailVerificationToken = new EmailVerification
+                {
+                    UserId = user.Id,
+                    Email = dto.Email.ToLower().Trim(),
+                    Token = hashedToken,
+                    ExpiresAt = expiresAt,
+                    IsUsed = false,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow,
+                };
+
+                // Save Token to DB
+                _db.EmailVerifications.Add(emailVerificationToken);
+
                 // Seed leave balances
                 await SeedLeaveBalancesAsync(employee.Id);
 
@@ -142,13 +164,12 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 {
                     try
                     {
-                        await _emailService.SendNewAccountEmailAsync(
-                            user.Email, user.FirstName, rawPassword);
+                        await _emailService.SendNewAccountEmailAsync(user.Email, user.FirstName, rawPassword);
+                        await _emailService.SendVerificationEmailAsync(user.Email, user.FirstName, rawToken);
                     }
                     catch (Exception ex)
                     {
-                        Console.Error.WriteLine(
-                            $"Failed to send welcome email to {user.Email}: {ex.Message}");
+                        Console.Error.WriteLine($"Failed to send welcome email to {user.Email}: {ex.Message}");
                     }
                 });
 

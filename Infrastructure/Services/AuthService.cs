@@ -33,7 +33,7 @@ namespace ERP_Platform_API.Infrastructure.Services
                 .AnyAsync(u => u.Email == dto.Email.ToLower());
 
             if (emailExists)
-                throw new BadHttpRequestException("Email is already registered.");
+                throw new InvalidOperationException("Email is already registered.");
 
             // Hash password
             var hashedPassword = BCrypt.Net.BCrypt.HashPassword(dto.Password);
@@ -256,22 +256,24 @@ namespace ERP_Platform_API.Infrastructure.Services
                 .Where(e => e.Email == email && !e.IsUsed && e.ExpiresAt > DateTime.UtcNow)
                 .OrderByDescending(e => e.CreatedAt)
                 .FirstOrDefaultAsync()
-                    ?? throw new KeyNotFoundException("Verification token not found or has expired.");
+                    ?? throw new KeyNotFoundException("Verification link broken or has expired.");
 
             // verify the raw token against the stored hash
             if (!BCrypt.Net.BCrypt.Verify(token, verificationToken.Token))
-                throw new UnauthorizedAccessException("Invalid verification token.");
+                throw new UnauthorizedAccessException("Invalid verification link.");
 
             // Mark email as verified and token as used
             verificationToken.User.EmailVerifiedAt = DateTime.UtcNow;
             verificationToken.IsUsed = true;
+            verificationToken.ExpiresAt = DateTime.UtcNow;
 
             await _db.SaveChangesAsync();
 
+            // success response
             return new
             {
                 success = true,
-                message = "Email verified successfully! You can now login to your account."
+                message = "Email verified successfully"
             };
         }
 

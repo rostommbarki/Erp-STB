@@ -61,7 +61,7 @@ namespace ERP_Platform_API.Infrastructure.Services
         public async Task SendVerificationEmailAsync(string toEmail, string firstName, string rawToken)
         {
             var encodedToken = Uri.EscapeDataString(rawToken);
-            var verifyUrl = $"http://localhost:5062/api/auth/verify-email?token={encodedToken}&email={Uri.EscapeDataString(toEmail)}";
+            var verifyUrl = $"http://localhost:4200/verify-email?token={encodedToken}&email={Uri.EscapeDataString(toEmail)}";
 
             var body = $"""
                 <html>

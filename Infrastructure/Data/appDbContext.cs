@@ -123,7 +123,7 @@ namespace ERP_Platform_API.Infrastructure.Data
             // Seed default Admin User
             modelBuilder.Entity<User>().HasData(new User
             {
-                Id = 999,
+                Id = 10,
                 FirstName = "Admin",
                 LastName = "SuperAdmin",
                 Email = "admin@erp.com",
@@ -353,7 +353,7 @@ namespace ERP_Platform_API.Infrastructure.Data
                 .HasOne(am => am.MatchedBy)
                 .WithMany()
                 .HasForeignKey(am => am.MatchedByUserId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.Cascade); // change this to restrict
 
             // Budget → Department
             modelBuilder.Entity<Budget>()

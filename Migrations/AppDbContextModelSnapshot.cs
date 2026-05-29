@@ -1520,7 +1520,7 @@ namespace ERP_Platform_API.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 999,
+                            Id = 10,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "admin@erp.com",
                             EmailVerifiedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
@@ -1595,7 +1595,7 @@ namespace ERP_Platform_API.Migrations
                     b.HasOne("ERP_Platform_API.Domain.Entities.User", "MatchedBy")
                         .WithMany()
                         .HasForeignKey("MatchedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Account");

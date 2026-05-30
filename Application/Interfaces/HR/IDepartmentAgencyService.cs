@@ -16,7 +16,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
     {
         Task<IEnumerable<AgencyResponseDTO>> GetAllAsync();
         Task<AgencyResponseDTO> GetByIdAsync(int id);
-        Task<AgencyResponseDTO> CreateAsync(AgencyCreateDTO dto);
+        Task<object> CreateAsync(AgencyCreateDTO dto);
         Task<AgencyResponseDTO> UpdateAsync(int id, AgencyUpdateDTO dto);
         Task<object> DeleteAsync(int id);
     }

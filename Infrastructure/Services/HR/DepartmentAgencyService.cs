@@ -117,7 +117,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return MapToDTO(agency);
         }
 
-        public async Task<AgencyResponseDTO> CreateAsync(AgencyCreateDTO dto)
+        public async Task<object> CreateAsync(AgencyCreateDTO dto)
         {
             var agency = new Agency
             {
@@ -128,10 +128,20 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
+            
             _db.Agencies.Add(agency);
             await _db.SaveChangesAsync();
 
-            return await GetByIdAsync(agency.Id);
+            // success response
+            return new
+            {
+                success = true,
+                message = "Agency created successfully",
+                data = new
+                {
+                    agency.Id
+                }
+            };
         }
 
         public async Task<AgencyResponseDTO> UpdateAsync(int id, AgencyUpdateDTO dto)

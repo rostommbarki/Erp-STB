@@ -53,11 +53,13 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id) => Ok(await _svc.GetByIdAsync(id));
 
-        [Authorize(Roles = "Admin")][HttpPost]
-        public async Task<IActionResult> Create([FromBody] AgencyCreateDTO dto)
+        [Authorize(Roles = "Admin")]
+        [HttpPost]
+        public async Task<IActionResult> CreateAgency([FromBody] AgencyCreateDTO dto)
         {
             var result = await _svc.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+
+            return Created("", result);
         }
 
         [Authorize(Roles = "Admin")][HttpPut("{id:int}")]

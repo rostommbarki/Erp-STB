@@ -62,9 +62,14 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Created("", result);
         }
 
-        [Authorize(Roles = "Admin")][HttpPut("{id:int}")]
+        [Authorize(Roles = "Admin")]
+        [HttpPut("{id:int}")]
         public async Task<IActionResult> Update(int id, [FromBody] AgencyUpdateDTO dto)
-            => Ok(await _svc.UpdateAsync(id, dto));
+        {
+            var result = await _svc.UpdateAsync(id, dto);
+
+            return Ok(result);
+        }
 
 
         [Authorize(Roles = "Admin")]

@@ -144,7 +144,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
-        public async Task<AgencyResponseDTO> UpdateAsync(int id, AgencyUpdateDTO dto)
+        public async Task<object> UpdateAsync(int id, AgencyUpdateDTO dto)
         {
             var agency = await _db.Agencies.FindAsync(id)
                 ?? throw new KeyNotFoundException($"Agency {id} not found.");
@@ -156,7 +156,15 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             await _db.SaveChangesAsync();
 
-            return await GetByIdAsync(id);
+            var agencyForResponse = await GetByIdAsync(agency.Id);
+
+            // success response
+            return new
+            {
+                success = true,
+                message = "Agency updated successfully",
+                data = agencyForResponse
+            };
         }
 
         public async Task<object> DeleteAsync(int id)

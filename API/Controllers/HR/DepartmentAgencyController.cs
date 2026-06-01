@@ -48,7 +48,12 @@ namespace ERP_Platform_API.API.Controllers.HR
         private readonly IAgencyService _svc = agencyService;
 
         [HttpGet]
-        public async Task<IActionResult> GetAll() => Ok(await _svc.GetAllAsync());
+        public async Task<IActionResult> GetAll([FromQuery] AgencyQueryParams query)
+        {
+            var result = await _svc.GetAllAsync(query);
+
+            return Ok(result);
+        }
 
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id) => Ok(await _svc.GetByIdAsync(id));

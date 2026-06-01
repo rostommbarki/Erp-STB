@@ -1,5 +1,6 @@
 using ERP_Platform_API.Application.DTOs.HR.Department;
 using ERP_Platform_API.Application.DTOs.HR.Agency;
+using ERP_Platform_API.Application.DTOs.Common;
 
 namespace ERP_Platform_API.Application.Interfaces.HR
 {
@@ -14,7 +15,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
 
     public interface IAgencyService
     {
-        Task<IEnumerable<AgencyResponseDTO>> GetAllAsync();
+        Task<PagedResult<AgencyResponseDTO>> GetAllAsync(AgencyQueryParams query);
         Task<AgencyResponseDTO> GetByIdAsync(int id);
         Task<object> CreateAsync(AgencyCreateDTO dto);
         Task<object> UpdateAsync(int id, AgencyUpdateDTO dto);

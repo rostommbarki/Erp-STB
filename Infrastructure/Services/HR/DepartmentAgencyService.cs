@@ -4,6 +4,7 @@ using ERP_Platform_API.Application.Interfaces.HR;
 using ERP_Platform_API.Domain.Entities.HR;
 using ERP_Platform_API.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using ERP_Platform_API.Application.DTOs.Common;
 
 namespace ERP_Platform_API.Infrastructure.Services.HR
 {
@@ -101,10 +102,72 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
     {
         private readonly AppDbContext _db = db;
 
-        public async Task<IEnumerable<AgencyResponseDTO>> GetAllAsync()
+        public async Task<PagedResult<AgencyResponseDTO>> GetAllAsync(AgencyQueryParams query)
         {
-            var agencies = await _db.Agencies.Include(a => a.Employees).ToListAsync();
-            return agencies.Select(MapToDTO);
+            var queryable = _db.Agencies
+                .Include(a => a.Employees)
+                .AsQueryable();
+
+            // Filtering
+
+            // Full-text search across name, city, and address
+            if (!string.IsNullOrWhiteSpace(query.Search))
+            {
+                var term = query.Search.Trim().ToLower();
+                queryable = queryable.Where(a =>
+                    a.Name.ToLower().Contains(term) ||
+                    (a.City != null    && a.City.ToLower().Contains(term)) ||
+                    (a.Address != null && a.Address.ToLower().Contains(term))
+                );
+            }
+
+            // Exact city filter
+            if (!string.IsNullOrWhiteSpace(query.City))
+            {
+                var city = query.City.Trim().ToLower();
+                queryable = queryable.Where(a =>
+                    a.City != null && a.City.ToLower() == city
+                );
+            }
+
+            // Sorting
+            queryable = query.OrderBy?.ToLower() switch
+            {
+                "city" => query.Desc
+                    ? queryable.OrderByDescending(a => a.City)
+                    : queryable.OrderBy(a => a.City),
+
+                "employeecount" => query.Desc
+                    ? queryable.OrderByDescending(a => a.Employees!.Count)
+                    : queryable.OrderBy(a => a.Employees!.Count),
+
+                "createdat" => query.Desc
+                    ? queryable.OrderByDescending(a => a.CreatedAt)
+                    : queryable.OrderBy(a => a.CreatedAt),
+
+                _ => query.Desc  // default: sort by name
+                    ? queryable.OrderByDescending(a => a.Name)
+                    : queryable.OrderBy(a => a.Name),
+            };
+
+            // Pagination
+            var totalCount = await queryable.CountAsync();
+
+            var items = await queryable
+                .Skip((query.PageNumber - 1) * query.PageSize)
+                .Take(query.PageSize)
+                .Select(a => MapToDTO(a)) // project to DTO before materializing
+                .ToListAsync();
+
+
+            // success response
+            return new PagedResult<AgencyResponseDTO>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNumber = query.PageNumber,
+                PageSize = query.PageSize,
+            };
         }
 
         public async Task<AgencyResponseDTO> GetByIdAsync(int id)

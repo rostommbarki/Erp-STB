@@ -446,6 +446,22 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
+
+        // Get all Employees (No pagination or filtering) -- used for select dropdowns
+        public async Task<object> GetEmployeesListAsync()
+        {
+            return await _db.Employees
+                .Include(e => e.User)
+                .OrderBy(e => e.User.LastName)
+                .ThenBy(e => e.User.FirstName)
+                .Select(e => new {
+                    e.Id,
+                    FullName = e.User.FirstName + " " + e.User.LastName,
+                    e.PhotoPath
+                })
+                .ToListAsync();
+        }
+
         // ── DELETE ───────────────────────────────────────────────────────
         public async Task<object> DeleteAsync(int employeeId)
         {

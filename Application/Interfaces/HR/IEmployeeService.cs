@@ -11,6 +11,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
         Task<object> UpdateEmployeeAsync(int id, EmployeeUpdateDTO dto);
         Task<EmployeeResponseDTO> GetByIdAsync(int id);
         Task<PagedResult<EmployeeResponseDTO>> GetAllAsync(EmployeeQueryParams query);
+        Task<object> GetEmployeesListAsync();
         Task<object> DeleteAsync(int id);
         Task<string> UploadPhotoAsync(int employeeId, IFormFile photo);
         Task<OrgChartNodeDTO> GetOrgChartAsync();

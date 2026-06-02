@@ -20,6 +20,15 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(result);
         }
 
+        // Get all Departments (no pagination or filters, mainly used for select dropdowns)
+        [HttpGet("all")]
+        public async Task<IActionResult> ListAllDepartments()
+        {
+            var result = await _svc.GetDepartmentsListAsync();
+
+            return Ok(result);
+        }
+
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id) => Ok(await _svc.GetByIdAsync(id));
 

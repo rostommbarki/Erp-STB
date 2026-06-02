@@ -7,6 +7,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
     public interface IDepartmentService
     {
         Task<PagedResult<DepartmentResponseDTO>> GetAllAsync(DepartmentQueryParams query);
+        Task<object> GetDepartmentsListAsync();
         Task<DepartmentResponseDTO> GetByIdAsync(int id);
         Task<object> CreateAsync(DepartmentCreateDTO dto);
         Task<object> UpdateAsync(int id, DepartmentUpdateDTO dto);

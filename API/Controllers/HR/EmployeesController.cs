@@ -21,6 +21,15 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(result);
         }
 
+        // Get all employees (no pagination or filters, mainly used for select dropdowns)
+        [HttpGet("all")]
+        public async Task<IActionResult> ListAllEmployees()
+        {
+            var result = await _svc.GetEmployeesListAsync();
+
+            return Ok(result);
+        }
+
         // Get single employee profile
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)

@@ -67,6 +67,19 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
+        // Get all Departments (No pagination or filtering) -- used for select dropdowns
+        public async Task<object> GetDepartmentsListAsync()
+        {
+            return await _db.Departments
+                .OrderBy(d => d.Name)
+                .ThenBy(d => d.CreatedAt)
+                .Select(d => new {
+                    d.Id,
+                    d.Name
+                })
+                .ToListAsync();
+        }
+
         public async Task<DepartmentResponseDTO> GetByIdAsync(int id)
         {
             var dept = await _db.Departments
@@ -105,7 +118,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var dept = await _db.Departments.FindAsync(id)
                 ?? throw new KeyNotFoundException($"Department {id} not found.");
-                
+
             if (dto.Name != null) dept.Name = dto.Name;
             if (dto.Description != null) dept.Description = dto.Description;
             if (dto.ParentDepartmentId.HasValue) dept.ParentDepartmentId = dto.ParentDepartmentId;

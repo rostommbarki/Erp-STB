@@ -24,12 +24,16 @@ namespace ERP_Platform_API.API.Controllers.HR
         {
             var result = await _svc.CreateAsync(dto);
             
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+            return Created("nameof(GetById), new { id = result.Id }", result);
         }
 
-        [Authorize(Roles = "Admin")][HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] DepartmentUpdateDTO dto)
-            => Ok(await _svc.UpdateAsync(id, dto));
+        [Authorize(Roles = "Admin")]
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(int id, [FromBody] DepartmentUpdateDTO dto){
+            var result = await _svc.UpdateAsync(id, dto);
+
+            return Ok(result);
+        }
 
         [Authorize(Roles = "Admin")]
         [HttpDelete("{id:int}")]

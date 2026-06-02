@@ -8,8 +8,8 @@ namespace ERP_Platform_API.Application.Interfaces.HR
     {
         Task<IEnumerable<DepartmentResponseDTO>> GetAllAsync();
         Task<DepartmentResponseDTO> GetByIdAsync(int id);
-        Task<DepartmentResponseDTO> CreateAsync(DepartmentCreateDTO dto);
-        Task<DepartmentResponseDTO> UpdateAsync(int id, DepartmentUpdateDTO dto);
+        Task<object> CreateAsync(DepartmentCreateDTO dto);
+        Task<object> UpdateAsync(int id, DepartmentUpdateDTO dto);
         Task<object> DeleteAsync(int id);
     }
 

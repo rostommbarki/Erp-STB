@@ -33,7 +33,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return MapToDTO(dept);
         }
 
-        public async Task<DepartmentResponseDTO> CreateAsync(DepartmentCreateDTO dto)
+        public async Task<object> CreateAsync(DepartmentCreateDTO dto)
         {
             var dept = new Department
             {
@@ -49,10 +49,14 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             await _db.SaveChangesAsync();
 
             // success response
-            return await GetByIdAsync(dept.Id);
+            return new
+            {
+                success = true,
+                message = "Department created successfully"
+            };
         }
 
-        public async Task<DepartmentResponseDTO> UpdateAsync(int id, DepartmentUpdateDTO dto)
+        public async Task<object> UpdateAsync(int id, DepartmentUpdateDTO dto)
         {
             var dept = await _db.Departments.FindAsync(id)
                 ?? throw new KeyNotFoundException($"Department {id} not found.");
@@ -64,7 +68,12 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             await _db.SaveChangesAsync();
 
             // success response
-            return await GetByIdAsync(id);
+            return new
+            {
+                success = true,
+                message = "Department updated successfully",
+                data = await GetByIdAsync(id)
+            };;
         }
 
         public async Task<object> DeleteAsync(int id)

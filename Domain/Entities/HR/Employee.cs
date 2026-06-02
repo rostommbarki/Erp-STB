@@ -20,12 +20,19 @@ namespace ERP_Platform_API.Domain.Entities.HR
         public decimal? BaseSalary { get; set; }
         public string? Category { get; set; }
         public string? PositionTitle { get; set; }
+
+        // Department FK
         public int? DepartmentId { get; set; }
         public Department? Department { get; set; }
+
+        // Agency FK
         public int? AgencyId { get; set; }
         public Agency? Agency { get; set; }
+
+        // Manager FK
         public int? ManagerId { get; set; }
         public Employee? Manager { get; set; }
+        
         public string? PhotoPath { get; set; }
         public bool IsHeadOfFamily { get; set; } = false;
 

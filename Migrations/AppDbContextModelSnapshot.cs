@@ -1749,7 +1749,7 @@ namespace ERP_Platform_API.Migrations
                     b.HasOne("ERP_Platform_API.Domain.Entities.HR.Department", "ParentDepartment")
                         .WithMany("SubDepartments")
                         .HasForeignKey("ParentDepartmentId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Manager");
 
@@ -1766,7 +1766,7 @@ namespace ERP_Platform_API.Migrations
                     b.HasOne("ERP_Platform_API.Domain.Entities.HR.Department", "Department")
                         .WithMany("Employees")
                         .HasForeignKey("DepartmentId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Manager")
                         .WithMany("Subordinates")

@@ -152,7 +152,7 @@ namespace ERP_Platform_API.Infrastructure.Data
                 .HasOne(d => d.ParentDepartment)
                 .WithMany(d => d.SubDepartments)
                 .HasForeignKey(d => d.ParentDepartmentId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.SetNull);
 
             modelBuilder.Entity<Department>()
                 .HasOne(d => d.Manager)
@@ -164,7 +164,7 @@ namespace ERP_Platform_API.Infrastructure.Data
                 .HasOne(e => e.Department)
                 .WithMany(d => d.Employees)
                 .HasForeignKey(e => e.DepartmentId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.SetNull);
 
             modelBuilder.Entity<Employee>()
                 .HasOne(e => e.Agency)

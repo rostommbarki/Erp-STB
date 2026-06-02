@@ -1,5 +1,22 @@
 namespace ERP_Platform_API.Application.DTOs.HR.Department
 {
+    public class DepartmentQueryParams
+    {
+        private const int MaxPageSize = 50;
+        private int _pageSize = 10;
+
+        public int PageNumber { get; set; } = 1;
+        public int PageSize
+        {
+            get => _pageSize;
+            set => _pageSize = value > MaxPageSize ? MaxPageSize : value;
+        }
+
+        public string? Search  { get; set; }
+        public string? OrderBy { get; set; } = "name";
+        public bool    Desc    { get; set; } = false;
+    }
+
     public class DepartmentCreateDTO
     {
         public required string Name { get; set; }

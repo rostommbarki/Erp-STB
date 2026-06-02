@@ -14,17 +14,22 @@ namespace ERP_Platform_API.API.Controllers.HR
         private readonly IDepartmentService _svc = departmentService;
 
         [HttpGet]
-        public async Task<IActionResult> GetAll() => Ok(await _svc.GetAllAsync());
+        public async Task<IActionResult> GetAll([FromQuery] DepartmentQueryParams query) {
+            var result = await _svc.GetAllAsync(query);
+
+            return Ok(result);
+        }
 
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id) => Ok(await _svc.GetByIdAsync(id));
 
-        [Authorize(Roles = "Admin")][HttpPost]
+        [Authorize(Roles = "Admin")]
+        [HttpPost]
         public async Task<IActionResult> Create([FromBody] DepartmentCreateDTO dto)
         {
             var result = await _svc.CreateAsync(dto);
             
-            return Created("nameof(GetById), new { id = result.Id }", result);
+            return Created("", result);
         }
 
         [Authorize(Roles = "Admin")]

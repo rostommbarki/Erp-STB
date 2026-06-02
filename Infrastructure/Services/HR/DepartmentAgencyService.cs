@@ -12,14 +12,59 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
     {
         private readonly AppDbContext _db = db;
 
-        public async Task<IEnumerable<DepartmentResponseDTO>> GetAllAsync()
+        public async Task<PagedResult<DepartmentResponseDTO>> GetAllAsync(DepartmentQueryParams query)
         {
-            var departments = await _db.Departments
-                .Include(d => d.Manager)
-                .Include(d => d.ParentDepartment)
+            var queryable = _db.Departments
                 .Include(d => d.Employees)
+                .Include(d => d.Manager)
+                    .ThenInclude(m => m.User)
+                .Include(d => d.ParentDepartment)
+                .AsQueryable();
+
+            // Filtering
+            if (!string.IsNullOrWhiteSpace(query.Search))
+            {
+                var term = query.Search.Trim().ToLower();
+                queryable = queryable.Where(d =>
+                    d.Name.ToLower().Contains(term) ||
+                    (d.Description != null && d.Description.ToLower().Contains(term)) ||
+                    (d.Manager != null && (d.Manager.User.FirstName + " " + d.Manager.User.LastName).ToLower().Contains(term)) ||
+                    (d.ParentDepartment != null && d.ParentDepartment.Name.ToLower().Contains(term))
+                );
+            }
+
+            // Sorting
+            queryable = query.OrderBy?.ToLower() switch
+            {
+                "employeecount" => query.Desc
+                    ? queryable.OrderByDescending(d => d.Employees!.Count)
+                    : queryable.OrderBy(d => d.Employees!.Count),
+                "createdat" => query.Desc
+                    ? queryable.OrderByDescending(d => d.CreatedAt)
+                    : queryable.OrderBy(d => d.CreatedAt),
+                _ => query.Desc
+                    ? queryable.OrderByDescending(d => d.Name)
+                    : queryable.OrderBy(d => d.Name),
+            };
+
+            // Pagination
+            var totalCount = await queryable.CountAsync();
+
+            var items = await queryable
+                .Skip((query.PageNumber - 1) * query.PageSize)
+                .Take(query.PageSize)
+                .Select(d => MapToDTO(d))
                 .ToListAsync();
-            return departments.Select(MapToDTO);
+
+
+            // success response
+            return new PagedResult<DepartmentResponseDTO>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNumber = query.PageNumber,
+                PageSize = query.PageSize,
+            };
         }
 
         public async Task<DepartmentResponseDTO> GetByIdAsync(int id)
@@ -107,6 +152,12 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         };
     }
 
+
+    /*_________________________________________
+
+        Agencies Service
+      _________________________________________
+    */
     public class AgencyService(AppDbContext db) : IAgencyService
     {
         private readonly AppDbContext _db = db;

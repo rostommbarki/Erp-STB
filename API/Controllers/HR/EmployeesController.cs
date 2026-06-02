@@ -12,11 +12,14 @@ namespace ERP_Platform_API.API.Controllers.HR
     {
         private readonly IEmployeeService _svc = employeeService;
 
-        // Get all employees (optionally filter by department or agency)
+        // Get all employees (pagination + search + filtering)
         [HttpGet]
-        public async Task<IActionResult> GetAll([FromQuery] int? departmentId, [FromQuery] int? agencyId)
-            => Ok(await _svc.GetAllAsync(departmentId, agencyId));
+        public async Task<IActionResult> GetAll([FromQuery] EmployeeQueryParams query)
+        {
+            var result = await _svc.GetAllAsync(query);
 
+            return Ok(result);
+        }
 
         // Get single employee profile
         [HttpGet("{id:int}")]

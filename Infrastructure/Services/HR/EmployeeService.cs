@@ -1,3 +1,4 @@
+using ERP_Platform_API.Application.DTOs.Common;
 using ERP_Platform_API.Application.DTOs.HR.Employee;
 using ERP_Platform_API.Application.Enums;
 using ERP_Platform_API.Application.Enums.HR;
@@ -352,11 +353,9 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
 
         // ── GET ALL ───────────────────────────────────────────────────────────
-        public async Task<IEnumerable<EmployeeResponseDTO>> GetAllAsync(
-            int? departmentId = null,
-            int? agencyId = null)
+        public async Task<PagedResult<EmployeeResponseDTO>> GetAllAsync(EmployeeQueryParams query)
         {
-            var query = _db.Employees
+            var queryable = _db.Employees
                 .Include(e => e.User)
                 .Include(e => e.Department)
                 .Include(e => e.Agency)
@@ -364,19 +363,87 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                     .ThenInclude(m => m!.User)
                 .AsQueryable();
 
-            if (departmentId.HasValue)
-                query = query.Where(e => e.DepartmentId == departmentId.Value);
+            // Search
+            // Searches across name, CIN, position title, and category
+            if (!string.IsNullOrWhiteSpace(query.Search))
+            {
+                var term = query.Search.Trim().ToLower();
+                queryable = queryable.Where(e =>
+                    e.User.FirstName.ToLower().Contains(term) ||
+                    e.User.LastName.ToLower().Contains(term)  ||
+                    (e.User.FirstName + " " + e.User.LastName).ToLower().Contains(term) ||
+                    (e.CIN != null && e.CIN.ToLower().Contains(term))           ||
+                    (e.PositionTitle != null && e.PositionTitle.ToLower().Contains(term)) ||
+                    (e.Category != null && e.Category.ToLower().Contains(term))
+                );
+            }
 
-            if (agencyId.HasValue)
-                query = query.Where(e => e.AgencyId == agencyId.Value);
+            // Exact filters
+            if (query.DepartmentId.HasValue)
+                queryable = queryable.Where(e => e.DepartmentId == query.DepartmentId.Value);
 
-            var employees = await query
-                .OrderBy(e => e.User.LastName)
-                .ThenBy(e => e.User.FirstName)
+            if (query.AgencyId.HasValue)
+                queryable = queryable.Where(e => e.AgencyId == query.AgencyId.Value);
+
+            if (query.ManagerId.HasValue)
+                queryable = queryable.Where(e => e.ManagerId == query.ManagerId.Value);
+
+            if (query.Gender.HasValue)
+                queryable = queryable.Where(e => e.Gender == query.Gender.Value);
+
+            if (query.ContractType.HasValue)
+                queryable = queryable.Where(e => e.ContractType == query.ContractType.Value);
+
+            // Sorting
+            queryable = query.OrderBy?.ToLower() switch
+            {
+                "firstname" => query.Desc
+                    ? queryable.OrderByDescending(e => e.User.FirstName)
+                    : queryable.OrderBy(e => e.User.FirstName),
+
+                "hiredate" => query.Desc
+                    ? queryable.OrderByDescending(e => e.HireDate)
+                    : queryable.OrderBy(e => e.HireDate),
+
+                "salary" => query.Desc
+                    ? queryable.OrderByDescending(e => e.BaseSalary)
+                    : queryable.OrderBy(e => e.BaseSalary),
+
+                "department" => query.Desc
+                    ? queryable.OrderByDescending(e => e.Department!.Name)
+                    : queryable.OrderBy(e => e.Department!.Name),
+
+                "agency" => query.Desc
+                    ? queryable.OrderByDescending(e => e.Agency!.Name)
+                    : queryable.OrderBy(e => e.Agency!.Name),
+
+                // Default — last name then first name
+                _ => query.Desc
+                    ? queryable.OrderByDescending(e => e.User.LastName)
+                        .ThenByDescending(e => e.User.FirstName)
+                    : queryable.OrderBy(e => e.User.LastName)
+                        .ThenBy(e => e.User.FirstName),
+            };
+
+            // Pagination
+            var totalCount = await queryable.CountAsync();
+
+            // Materialize first — MapToDTO accesses nested User which can't be
+            // translated to SQL as a static method call
+            var entities = await queryable
+                .Skip((query.PageNumber - 1) * query.PageSize)
+                .Take(query.PageSize)
                 .ToListAsync();
 
-            // success response
-            return employees.Select(MapToResponseDTO);
+            var items = entities.Select(MapToResponseDTO).ToList();
+
+            return new PagedResult<EmployeeResponseDTO>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNumber = query.PageNumber,
+                PageSize = query.PageSize,
+            };
         }
 
         // ── DELETE ───────────────────────────────────────────────────────

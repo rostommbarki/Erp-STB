@@ -1,3 +1,4 @@
+using ERP_Platform_API.Application.DTOs.Common;
 using ERP_Platform_API.Application.DTOs.HR.Employee;
 using ERP_Platform_API.Application.Enums.HR;
 using Microsoft.AspNetCore.Http;
@@ -9,7 +10,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
         Task<EmployeeResponseDTO> CreateEmployeeAsync(EmployeeCreateDTO dto);
         Task<object> UpdateEmployeeAsync(int id, EmployeeUpdateDTO dto);
         Task<EmployeeResponseDTO> GetByIdAsync(int id);
-        Task<IEnumerable<EmployeeResponseDTO>> GetAllAsync(int? departmentId = null, int? agencyId = null);
+        Task<PagedResult<EmployeeResponseDTO>> GetAllAsync(EmployeeQueryParams query);
         Task<object> DeleteAsync(int id);
         Task<string> UploadPhotoAsync(int employeeId, IFormFile photo);
         Task<OrgChartNodeDTO> GetOrgChartAsync();

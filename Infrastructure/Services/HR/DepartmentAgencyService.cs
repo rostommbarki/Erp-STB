@@ -105,6 +105,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var dept = await _db.Departments.FindAsync(id)
                 ?? throw new KeyNotFoundException($"Department {id} not found.");
+                
             if (dto.Name != null) dept.Name = dto.Name;
             if (dto.Description != null) dept.Description = dto.Description;
             if (dto.ParentDepartmentId.HasValue) dept.ParentDepartmentId = dto.ParentDepartmentId;

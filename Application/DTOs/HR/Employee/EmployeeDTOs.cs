@@ -43,6 +43,33 @@ namespace ERP_Platform_API.Application.DTOs.HR.Employee
         public int? ManagerId { get; set; }
     }
 
+    public class EmployeeQueryParams
+    {
+        private const int MaxPageSize = 50;
+        private int _pageSize = 10;
+
+        public int PageNumber { get; set; } = 1;
+        public int PageSize
+        {
+            get => _pageSize;
+            set => _pageSize = value > MaxPageSize ? MaxPageSize : value;
+        }
+
+        // Full-text search — name, CIN, position, category
+        public string? Search { get; set; }
+
+        // Exact filters
+        public int?          DepartmentId  { get; set; }
+        public int?          AgencyId      { get; set; }
+        public int?          ManagerId     { get; set; }
+        public Gender?       Gender        { get; set; }
+        public ContractType? ContractType  { get; set; }
+
+        // Sorting
+        public string? OrderBy { get; set; } = "lastName";
+        public bool    Desc    { get; set; } = false;
+    }
+
     public class EmployeePersonalUpdateDTO
     {
         public string? Phone { get; set; }

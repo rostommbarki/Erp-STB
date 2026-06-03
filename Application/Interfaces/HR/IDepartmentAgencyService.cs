@@ -18,6 +18,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
     {
         Task<PagedResult<AgencyResponseDTO>> GetAllAsync(AgencyQueryParams query);
         Task<AgencyResponseDTO> GetByIdAsync(int id);
+        Task<object> GetAgenciesListAsync();
         Task<object> CreateAsync(AgencyCreateDTO dto);
         Task<object> UpdateAsync(int id, AgencyUpdateDTO dto);
         Task<object> DeleteAsync(int id);

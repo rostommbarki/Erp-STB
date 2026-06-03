@@ -76,6 +76,15 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id) => Ok(await _svc.GetByIdAsync(id));
 
+        // Get all Agencies (no pagination or filters, mainly used for select dropdowns)
+        [HttpGet("all")]
+        public async Task<IActionResult> ListAllAgencies()
+        {
+            var result = await _svc.GetAgenciesListAsync();
+
+            return Ok(result);
+        }
+
         [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> CreateAgency([FromBody] AgencyCreateDTO dto)

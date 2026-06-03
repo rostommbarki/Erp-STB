@@ -257,6 +257,19 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return MapToDTO(agency);
         }
 
+        // Get all Agencies (No pagination or filtering) -- used for select dropdowns
+        public async Task<object> GetAgenciesListAsync()
+        {
+            return await _db.Agencies
+                .OrderBy(d => d.Name)
+                .ThenBy(d => d.CreatedAt)
+                .Select(d => new {
+                    d.Id,
+                    d.Name
+                })
+                .ToListAsync();
+        }
+
         public async Task<object> CreateAsync(AgencyCreateDTO dto)
         {
             var agency = new Agency

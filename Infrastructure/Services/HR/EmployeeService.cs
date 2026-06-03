@@ -611,6 +611,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             FullName = $"{e.User.FirstName} {e.User.LastName}",
             FirstName = e.User.FirstName,
             LastName = e.User.LastName,
+            Email = e.User.Email,
             CIN = e.CIN ?? string.Empty,
             DateOfBirth = e.DateOfBirth ?? default,
             Gender = e.Gender.ToString() ?? string.Empty,

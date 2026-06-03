@@ -7,7 +7,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
 {
     public interface IEmployeeService
     {
-        Task<EmployeeResponseDTO> CreateEmployeeAsync(EmployeeCreateDTO dto);
+        Task<object> CreateEmployeeAsync(EmployeeCreateDTO dto);
         Task<object> UpdateEmployeeAsync(int id, EmployeeUpdateDTO dto);
         Task<EmployeeResponseDTO> GetByIdAsync(int id);
         Task<PagedResult<EmployeeResponseDTO>> GetAllAsync(EmployeeQueryParams query);

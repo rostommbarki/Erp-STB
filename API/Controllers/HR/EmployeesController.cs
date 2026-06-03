@@ -40,7 +40,8 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> Create([FromBody] EmployeeCreateDTO dto)
         {
             var result = await _svc.CreateEmployeeAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+
+            return Created("", result);
         }
 
         // Update employee info (triggers automatic history recording)

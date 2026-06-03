@@ -26,7 +26,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         private readonly AuthHelpers _authHelpers = new(db, jwtService, config, httpContextAccessor);
 
         // Create an Eployee record
-        public async Task<EmployeeResponseDTO> CreateEmployeeAsync(EmployeeCreateDTO dto)
+        public async Task<object> CreateEmployeeAsync(EmployeeCreateDTO dto)
         {
             // Validate everything BEFORE touching the database
             var emailTaken = await _db.Users
@@ -175,7 +175,11 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 });
 
                 // success response
-                return await MapToResponseAsync(employee.Id);
+                return new
+                {
+                    success = true,
+                    message = "Employee created successfully"
+                };
             }
             catch
             {
@@ -475,6 +479,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             await _db.SaveChangesAsync();
 
+            // success response
             return new
             {
                 success = true,

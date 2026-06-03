@@ -97,8 +97,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             {
                 Name = dto.Name,
                 Description = dto.Description,
-                ParentDepartmentId = dto.ParentDepartmentId,
-                ManagerId = dto.ManagerId,
+                ParentDepartmentId = dto.ParentDepartmentId ?? null,
+                ManagerId = dto.ManagerId ?? null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };

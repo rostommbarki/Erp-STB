@@ -84,10 +84,12 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var dept = await _db.Departments
                 .Include(d => d.Manager)
+                    .ThenInclude(m => m.User)
                 .Include(d => d.ParentDepartment)
                 .Include(d => d.Employees)
                 .FirstOrDefaultAsync(d => d.Id == id)
                 ?? throw new KeyNotFoundException($"Department {id} not found.");
+
             return MapToDTO(dept);
         }
 
@@ -119,10 +121,11 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             var dept = await _db.Departments.FindAsync(id)
                 ?? throw new KeyNotFoundException($"Department {id} not found.");
 
-            if (dto.Name != null) dept.Name = dto.Name;
-            if (dto.Description != null) dept.Description = dto.Description;
-            if (dto.ParentDepartmentId.HasValue) dept.ParentDepartmentId = dto.ParentDepartmentId;
-            if (dto.ManagerId.HasValue) dept.ManagerId = dto.ManagerId;
+
+            dept.Name = dto.Name ?? dept.Name;
+            dept.Description = dto.Description ?? dept.Description;
+            dept.ParentDepartmentId = dto.ParentDepartmentId;
+            dept.ManagerId = dto.ManagerId;
 
             await _db.SaveChangesAsync();
 
@@ -132,7 +135,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 success = true,
                 message = "Department updated successfully",
                 data = await GetByIdAsync(id)
-            };;
+            };
         }
 
         public async Task<object> DeleteAsync(int id)

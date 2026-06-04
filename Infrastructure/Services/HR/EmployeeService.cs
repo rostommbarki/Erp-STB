@@ -642,6 +642,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             ManagerName = e.Manager != null
                 ? $"{e.Manager.User.FirstName} {e.Manager.User.LastName}"
                 : null,
+            IsApproved = e.User.IsApproved,
             CreatedAt = e.CreatedAt
         };
 

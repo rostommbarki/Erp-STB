@@ -29,15 +29,29 @@ namespace ERP_Platform_API.Application.DTOs.HR.Employee
 
     public class EmployeeUpdateDTO
     {
+        // Account
+        public string? FirstName { get; set; }
+        public string? LastName { get; set; }
+        public string? Email { get; set; }
         public int? RoleId { get; set; }
+
+        // Personal — all were missing
+        public string? Cin { get; set; }
+        public DateOnly? DateOfBirth { get; set; }
+        public Gender? Gender { get; set; }
         public string? Phone { get; set; }
         public string? Address { get; set; }
         public bool? IsHeadOfFamily { get; set; }
+
+        // Employment — HireDate was missing
+        public DateTime? HireDate { get; set; }
         public ContractType? ContractType { get; set; }
         public DateOnly? ContractEndDate { get; set; }
         public decimal? BaseSalary { get; set; }
         public string? Category { get; set; }
         public string? PositionTitle { get; set; }
+
+        // Assignment — these are nullable FKs, null = unassign
         public int? DepartmentId { get; set; }
         public int? AgencyId { get; set; }
         public int? ManagerId { get; set; }

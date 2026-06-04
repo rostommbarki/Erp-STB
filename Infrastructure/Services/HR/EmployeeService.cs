@@ -192,23 +192,19 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         // ── UPDATE ────────────────────────────────────────────────────────────
         public async Task<object> UpdateEmployeeAsync(int employeeId, EmployeeUpdateDTO dto)
         {
-            // Fetch employee with User loaded 
             var employee = await _db.Employees
                 .Include(e => e.User)
                 .FirstOrDefaultAsync(e => e.Id == employeeId)
                     ?? throw new KeyNotFoundException($"Employee {employeeId} not found.");
 
-
-            // Validate ALL referenced entities before touching anything
+            // Validate referenced entities
             if (dto.DepartmentId.HasValue &&
                 !await _db.Departments.AnyAsync(d => d.Id == dto.DepartmentId.Value))
-                throw new KeyNotFoundException(
-                    $"Department {dto.DepartmentId.Value} does not exist.");
+                throw new KeyNotFoundException($"Department {dto.DepartmentId.Value} not found.");
 
             if (dto.AgencyId.HasValue &&
                 !await _db.Agencies.AnyAsync(a => a.Id == dto.AgencyId.Value))
-                throw new KeyNotFoundException(
-                    $"Agency {dto.AgencyId.Value} does not exist.");
+                throw new KeyNotFoundException($"Agency {dto.AgencyId.Value} not found.");
 
             if (dto.ManagerId.HasValue)
             {
@@ -218,38 +214,33 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
                 if (!await _db.Employees.AnyAsync(e => e.Id == dto.ManagerId.Value))
                     throw new KeyNotFoundException(
-                        $"Manager (Employee) {dto.ManagerId.Value} does not exist or is inactive.");
+                        $"Manager (Employee) {dto.ManagerId.Value} not found.");
 
-                // Prevent circular hierarchy — A manages B, B cannot manage A
-                var isCircular = await IsCircularManagerAsync(dto.ManagerId.Value, employeeId);
-                if (isCircular)
+                if (await IsCircularManagerAsync(dto.ManagerId.Value, employeeId))
                     throw new InvalidOperationException(
-                        "Circular management chain detected. " +
-                        "The selected manager is already a subordinate of this employee.");
+                        "Circular management chain detected.");
             }
 
             if (dto.RoleId.HasValue &&
                 !await _db.Roles.AnyAsync(r => r.Id == dto.RoleId.Value))
-                throw new KeyNotFoundException(
-                    $"Role {dto.RoleId.Value} does not exist.");
+                throw new KeyNotFoundException($"Role {dto.RoleId.Value} not found.");
 
-            // Guard: switching to fixed-term requires an end date
+            // Contract end date guard
             var effectiveContractType = dto.ContractType ?? employee.ContractType;
-            var effectiveContractEndDate = dto.ContractEndDate ?? 
-                (employee.ContractEndDate.HasValue 
-                    ? DateOnly.FromDateTime(employee.ContractEndDate.Value) 
+            var effectiveContractEndDate = dto.ContractEndDate ??
+                (employee.ContractEndDate.HasValue
+                    ? DateOnly.FromDateTime(employee.ContractEndDate.Value)
                     : null);
 
             if (effectiveContractType == ContractType.CDD && effectiveContractEndDate == null)
-                throw new ArgumentException(
-                    "Contract end date is required for CDD contracts.");
+                throw new ArgumentException("Contract end date is required for CDD contracts.");
 
-            // All validations passed — open transaction
+            // Transaction
+
             await using var transaction = await _db.Database.BeginTransactionAsync();
-
             try
             {
-                // Build history entries in memory — don't save yet
+                // History tracking
                 var historyEntries = new List<EmployeeHistory>();
 
                 if (dto.BaseSalary.HasValue && dto.BaseSalary != employee.BaseSalary)
@@ -304,42 +295,51 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                         UpdatedAt = DateTime.UtcNow
                     });
 
-                //  Apply Employee field changes
-                if (dto.DepartmentId.HasValue) employee.DepartmentId = dto.DepartmentId.Value;
-                if (dto.AgencyId.HasValue) employee.AgencyId = dto.AgencyId.Value;
-                if (dto.ManagerId.HasValue) employee.ManagerId = dto.ManagerId.Value;
-                if (dto.Phone != null) employee.Phone = dto.Phone.Trim();
-                if (dto.Address != null) employee.Address = dto.Address.Trim();
-                if (dto.ContractType.HasValue) employee.ContractType = dto.ContractType.Value;
-                if (dto.ContractEndDate.HasValue)
-                    employee.ContractEndDate = DateTime.SpecifyKind(
-                        dto.ContractEndDate.Value.ToDateTime(TimeOnly.MinValue),
-                        DateTimeKind.Utc);
-                if (dto.BaseSalary.HasValue) employee.BaseSalary = dto.BaseSalary.Value;
-                if (dto.Category != null) employee.Category = dto.Category.Trim();
-                if (dto.PositionTitle != null) employee.PositionTitle = dto.PositionTitle.Trim();
-
-                // Only update IsHeadOfFamily if explicitly provided
-                if (dto.IsHeadOfFamily.HasValue) employee.IsHeadOfFamily = dto.IsHeadOfFamily.Value;
-
-                // Apply User field changes
+                // Apply changes
+                // User fields — only update when provided
+                if (dto.FirstName != null) employee.User.FirstName = dto.FirstName.Trim();
+                if (dto.LastName != null) employee.User.LastName  = dto.LastName.Trim();
+                if (dto.Email != null) employee.User.Email = dto.Email.ToLower().Trim();
                 if (dto.RoleId.HasValue) employee.User.RoleId = dto.RoleId.Value;
 
-                // Add all history entries and save everything in one shot
+                // Personal — newly added fields
+                if (dto.Cin != null) employee.CIN = dto.Cin.Trim(); 
+                if (dto.DateOfBirth.HasValue) employee.DateOfBirth = dto.DateOfBirth.Value;
+                if (dto.Gender.HasValue) employee.Gender = dto.Gender.Value;
+                if (dto.HireDate.HasValue) employee.HireDate = DateTime.SpecifyKind( 
+                            dto.HireDate.Value, DateTimeKind.Utc);
+                if (dto.Phone != null) employee.Phone = dto.Phone.Trim();
+                if (dto.Address != null) employee.Address = dto.Address.Trim();
+                if (dto.IsHeadOfFamily.HasValue) employee.IsHeadOfFamily = dto.IsHeadOfFamily.Value;
+
+                // Employment
+                if (dto.ContractType.HasValue) employee.ContractType  = dto.ContractType.Value;
+                if (dto.ContractEndDate.HasValue) employee.ContractEndDate = DateTime.SpecifyKind(
+                    dto.ContractEndDate.Value.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+                if (dto.BaseSalary.HasValue) employee.BaseSalary = dto.BaseSalary.Value;
+                if (!string.IsNullOrWhiteSpace(dto.Category)) employee.Category = dto.Category.Trim();
+                if (!string.IsNullOrWhiteSpace(dto.PositionTitle)) employee.PositionTitle = dto.PositionTitle.Trim();
+
+                // ── Nullable FK fields — ALWAYS assign, null = unassign ───────────
+                // These come from a full form submission.
+                // Using HasValue here was the bug — it prevented clearing.
+                employee.DepartmentId = dto.DepartmentId;
+                employee.AgencyId = dto.AgencyId;
+                employee.ManagerId = dto.ManagerId;
+
                 if (historyEntries.Count > 0)
                     _db.EmployeeHistories.AddRange(historyEntries);
 
-                await _db.SaveChangesAsync(); // single round trip for employee + history
-
+                await _db.SaveChangesAsync();
                 await transaction.CommitAsync();
 
+                // success response
                 return new
                 {
                     success = true,
                     message = "Employee updated successfully",
-                    data = new
-                    {
-                        Id = employeeId
+                    data = new { 
+                        Id = employeeId 
                     }
                 };
             }

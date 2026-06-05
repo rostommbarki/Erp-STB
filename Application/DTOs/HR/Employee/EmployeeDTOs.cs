@@ -117,6 +117,7 @@ namespace ERP_Platform_API.Application.DTOs.HR.Employee
         public int? ManagerId { get; set; }
         public string? ManagerName { get; set; }
         public bool? IsApproved { get; set; }
+        public bool IsHeadOfFamily { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 

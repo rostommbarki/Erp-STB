@@ -18,6 +18,15 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             var employee = await _db.Employees.FindAsync(dto.EmployeeId) 
                 ?? throw new KeyNotFoundException("Employee not found");
 
+            var existingSSN = await _db.CNSS.FirstOrDefaultAsync(c => c.SocialSecurityNumber == dto.SocialSecurityNumber);
+
+            if (existingSSN != null)
+            {
+                throw new InvalidOperationException(
+                    "This Social Security Number is already registered."
+                );
+            }
+
             var existing = await _db.CNSS.FirstOrDefaultAsync(c => c.EmployeeId == dto.EmployeeId);
 
             if (existing != null)

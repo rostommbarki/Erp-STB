@@ -28,6 +28,14 @@ namespace ERP_Platform_API.API.Controllers.HR.Employee
             return Ok(result);
         }
 
+        [HttpGet("{ChildId:int}")]
+        public async Task<IActionResult> GetChildById(int ChildId)
+        {
+            var result = await _svc.GetChildByIdAsync(ChildId);
+
+            return Ok(result);
+        }
+
         [HttpPut("update/{ChildId:int}")]
         public async Task<IActionResult> UpdateChild(int ChildId, [FromBody] UpdateChildDTO dto)
         {

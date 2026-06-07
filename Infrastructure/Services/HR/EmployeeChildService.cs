@@ -98,6 +98,20 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
+        // Get a Child by ID
+        public async Task<object> GetChildByIdAsync(int childId)
+        {
+            var child = await _db.Child
+                .FirstOrDefaultAsync(c => c.Id == childId)
+                ?? throw new KeyNotFoundException($"Child not found.");
+
+            // success response
+            return new
+            {
+                data = child
+            };
+        }
+
         // Update a child record
         public async Task<object> UpdateEmployeeChildAsync(int childId, UpdateChildDTO dto)
         {

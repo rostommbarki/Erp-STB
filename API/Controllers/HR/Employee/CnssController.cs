@@ -20,6 +20,30 @@ namespace ERP_Platform_API.API.Controllers.HR.Employee
             return CreatedAtAction(nameof(AddCnssDetails), result);
         }
 
+        [HttpGet("all")]
+        public async Task<IActionResult> GetAllCnss()
+        {
+            var result = await _svc.GetAllCnssAsync();
+
+            return Ok(result);
+        }
+
+        [HttpGet("{EmpId:int}")]
+        public async Task<IActionResult> GetEmployeeCnss(int EmpId)
+        {
+            var result = await _svc.GetEmployeeCnssAsync(EmpId);
+
+            return Ok(result);
+        }
+
+        [HttpGet("details/{CnssId:int}")]
+        public async Task<IActionResult> GetCnssById(int CnssId)
+        {
+            var result = await _svc.GetCnssByIdAsync(CnssId);
+
+            return Ok(result);
+        }
+
         [HttpPut("{CnssId:int}")]
         public async Task<IActionResult> UpdateCnssDetails(int CnssId, [FromBody] UpdateCnssDetailsDTO dto)
         {

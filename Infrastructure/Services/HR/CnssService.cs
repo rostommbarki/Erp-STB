@@ -39,12 +39,91 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return new
             {
                 success = true,
-                message = "CNSS details added successfully !",
+                message = "CNSS details added successfully",
                 data = new
                 {
-                    Id = newCnssDetails.Id,
-                    EmployeeId = newCnssDetails.EmployeeId
+                    newCnssDetails.Id,
+                    newCnssDetails.EmployeeId
                 }
+            };
+        }
+
+        // Get all CNSS of all Employees
+        public async Task<object> GetAllCnssAsync()
+        {
+            var allCnss = await _db.CNSS
+                .OrderBy(c => c.CreatedAt)
+                .Select(c => new
+                {
+                    c.Id,
+                    c.EmployeeId,
+                    c.Employee.PhotoPath,
+                    fullName = c.Employee.User.FirstName + " " + c.Employee.User.LastName,
+                    c.Employee.PositionTitle,
+                    c.SocialSecurityNumber,
+                    c.EmployerRegistrationNumber,
+                    c.CreatedAt,
+                })
+                .ToListAsync();
+
+            // success response
+            return new
+            {
+                success = true,
+                total = allCnss.Count,
+                data = allCnss
+            };
+        }
+
+        // Get children of a specified employee
+        public async Task<object> GetEmployeeCnssAsync(int employeeId)
+        {
+            var employee = await _db.Employees.FindAsync(employeeId)
+                ?? throw new KeyNotFoundException("Employee not found.");
+
+            var cnss = await _db.CNSS
+                .Where(c => c.EmployeeId == employeeId)
+                .OrderBy(c => c.CreatedAt)
+                .Select(c => new
+                {
+                    c.Id,
+                    c.EmployeeId,
+                    c.SocialSecurityNumber,
+                    c.EmployerRegistrationNumber,
+                    c.CreatedAt,
+                })
+                .ToListAsync();
+
+            // success response
+            return new
+            {
+                success = true,
+                data = cnss
+            };
+        }
+
+        // Get a CNSS details by ID
+        public async Task<object> GetCnssByIdAsync(int cnssId)
+        {
+            var cnss = await _db.CNSS
+                .Include(c => c.Employee)
+                    .ThenInclude(e => e.User)
+                .Select(c => new
+                {
+                    c.Id,
+                    c.EmployeeId,
+                    c.SocialSecurityNumber,
+                    c.EmployerRegistrationNumber,
+                    c.CreatedAt,
+                })
+                .FirstOrDefaultAsync(c => c.Id == cnssId)
+                ?? throw new KeyNotFoundException($"Cnss details not found.");
+
+            // success response
+            return new
+            {
+                success = true,
+                data = cnss
             };
         }
 
@@ -64,7 +143,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return new
             {
                 success = true,
-                message = "CNSS details updated successfully!",
+                message = "CNSS details updated successfully",
                 data = new
                 {
                     cnss.Id,

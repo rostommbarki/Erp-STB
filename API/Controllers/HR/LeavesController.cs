@@ -44,14 +44,15 @@ namespace ERP_Platform_API.API.Controllers.HR
         {
             var employeeId = await GetEmployeeIdAsync();
             var result = await _svc.SubmitLeaveRequestAsync(employeeId, dto, justification);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+
+            return Created("", result);
         }
 
         // Get a specific leave request
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
             => Ok(await _svc.GetLeaveRequestByIdAsync(id));
-            
+
 
         // Manager approves leave request (first level)
         [HttpPost("{id:int}/approve-manager")]

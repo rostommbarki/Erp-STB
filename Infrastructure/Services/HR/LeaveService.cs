@@ -75,7 +75,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         }
 
         //  Requests
-        public async Task<LeaveRequestResponseDTO> SubmitLeaveRequestAsync(int employeeId, LeaveRequestCreateDTO dto, IFormFile? justification)
+        public async Task<object> SubmitLeaveRequestAsync(int employeeId, LeaveRequestCreateDTO dto, IFormFile? justification)
         {
             var leaveType = await _db.LeaveTypes.FindAsync(dto.LeaveTypeId)
                 ?? throw new KeyNotFoundException("Leave type not found.");
@@ -121,7 +121,16 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             balance.PendingDays += totalDays;
             await _db.SaveChangesAsync();
 
-            return await MapRequestToResponseAsync(request.Id);
+            // success response
+            return new
+            {
+                success = true,
+                message = "Leave request submitted successfully",
+                data = new
+                {
+                    request.Id
+                }
+            };
         }
 
         public async Task<LeaveRequestResponseDTO> GetLeaveRequestByIdAsync(int id) => await MapRequestToResponseAsync(id);
@@ -158,7 +167,9 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             request.ManagerId = managerId;
             request.ManagerNote = dto.Note;
             request.ManagerActionAt = DateTime.UtcNow;
+
             await _db.SaveChangesAsync();
+
             return await MapRequestToResponseAsync(requestId);
         }
 
@@ -181,6 +192,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             balance.UsedDays += request.TotalDays;
 
             await _db.SaveChangesAsync();
+
             return await MapRequestToResponseAsync(requestId);
         }
 

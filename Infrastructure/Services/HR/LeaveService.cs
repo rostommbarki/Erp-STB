@@ -46,7 +46,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             });
         }
 
-        public async Task<LeaveTypeResponseDTO> CreateLeaveTypeAsync(LeaveTypeCreateDTO dto)
+        public async Task<object> CreateLeaveTypeAsync(LeaveTypeCreateDTO dto)
         {
             var lt = new LeaveType
             {
@@ -61,12 +61,16 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             _db.LeaveTypes.Add(lt);
             await _db.SaveChangesAsync();
 
-            return new LeaveTypeResponseDTO
+            // success response
+            return new
             {
-                Id = lt.Id, Name = lt.Name,
-                AnnualAllowanceDays = lt.AnnualAllowanceDays,
-                IsCarryForward = lt.IsCarryForward,
-                RequiresJustification = lt.RequiresJustification
+                success = true,
+                message = "Leave type cretaed successfully",
+                data = new
+                {
+                    lt.Id, 
+                    lt.Name,
+                }
             };
         }
 
@@ -126,14 +130,19 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var query = _db.LeaveRequests
                 .Include(r => r.Employee)
+                    .ThenInclude(e => e.User)
                 .Include(r => r.LeaveType)
                 .AsQueryable();
 
             if (employeeId.HasValue) query = query.Where(r => r.EmployeeId == employeeId);
+
             if (!string.IsNullOrEmpty(status) && Enum.TryParse<LeaveStatus>(status, true, out var s))
                 query = query.Where(r => r.Status == s);
 
-            var requests = await query.OrderByDescending(r => r.CreatedAt).ToListAsync();
+            var requests = await query
+                    .OrderByDescending(r => r.CreatedAt)
+                    .ToListAsync();
+
             return requests.Select(MapRequestToDTO);
         }
 
@@ -354,9 +363,11 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var r = await _db.LeaveRequests
                 .Include(x => x.Employee)
+                    .ThenInclude(e => e.User)
                 .Include(x => x.LeaveType)
                 .FirstOrDefaultAsync(x => x.Id == id)
                 ?? throw new KeyNotFoundException("Leave request not found.");
+
             return MapRequestToDTO(r);
         }
 
@@ -364,7 +375,9 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             Id = r.Id,
             EmployeeId = r.EmployeeId,
-            EmployeeName = $"{r.Employee.User?.FirstName} {r.Employee.User?.LastName}",
+            EmployeeName = r.Employee.User.FirstName + " " + r.Employee.User.LastName,
+            EmployeePhoto = r.Employee.PhotoPath,
+            EmployeePosition = r.Employee.PositionTitle!,
             LeaveTypeId = r.LeaveTypeId,
             LeaveTypeName = r.LeaveType?.Name ?? string.Empty,
             StartDate = r.StartDate,

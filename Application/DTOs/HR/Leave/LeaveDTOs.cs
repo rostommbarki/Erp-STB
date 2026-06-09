@@ -18,6 +18,8 @@ namespace ERP_Platform_API.Application.DTOs.HR.Leave
         public int Id { get; set; }
         public int EmployeeId { get; set; }
         public string EmployeeName { get; set; } = string.Empty;
+        public string? EmployeePhoto { get; set; }
+        public string EmployeePosition { get; set; } = string.Empty;
         public int LeaveTypeId { get; set; }
         public string LeaveTypeName { get; set; } = string.Empty;
         public DateOnly StartDate { get; set; }

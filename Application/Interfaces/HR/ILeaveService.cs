@@ -6,7 +6,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
     {
         // Leave Types
         Task<IEnumerable<LeaveTypeResponseDTO>> GetLeaveTypesAsync();
-        Task<LeaveTypeResponseDTO> CreateLeaveTypeAsync(LeaveTypeCreateDTO dto);
+        Task<object> CreateLeaveTypeAsync(LeaveTypeCreateDTO dto);
 
         // Requests
         Task<LeaveRequestResponseDTO> SubmitLeaveRequestAsync(int employeeId, LeaveRequestCreateDTO dto, IFormFile? justification);

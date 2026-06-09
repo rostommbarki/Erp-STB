@@ -18,23 +18,27 @@ namespace ERP_Platform_API.API.Controllers.HR
 
         // ─── Leave Types ──────────────────────────────────────────────────────────
 
-        /// <summary>Get all leave types (annual, sick, exceptional...)</summary>
+        // Get all leave types (annual, sick, exceptional...)
         [HttpGet("types")]
         public async Task<IActionResult> GetLeaveTypes() => Ok(await _svc.GetLeaveTypesAsync());
 
-        /// <summary>Create a new leave type (HR/Admin only)</summary>
-        [Authorize(Roles = "Admin")][HttpPost("types")]
+
+        // Create a new leave type (HR/Admin only)
+        [Authorize(Roles = "Admin")]
+        [HttpPost("types")]
         public async Task<IActionResult> CreateLeaveType([FromBody] LeaveTypeCreateDTO dto)
             => Ok(await _svc.CreateLeaveTypeAsync(dto));
 
+
+
         // ─── Leave Requests ───────────────────────────────────────────────────────
 
-        /// <summary>List all leave requests (HR view — can filter by employeeId/status)</summary>
+        // List all leave requests (HR view — can filter by employeeId/status)
         [HttpGet]
         public async Task<IActionResult> GetAll([FromQuery] int? employeeId, [FromQuery] string? status)
             => Ok(await _svc.GetAllLeaveRequestsAsync(employeeId, status));
 
-        /// <summary>Submit a new leave request (with optional justification file)</summary>
+        // Submit a new leave request
         [HttpPost]
         public async Task<IActionResult> Submit([FromForm] LeaveRequestCreateDTO dto, IFormFile? justification)
         {
@@ -43,12 +47,13 @@ namespace ERP_Platform_API.API.Controllers.HR
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
 
-        /// <summary>Get a specific leave request</summary>
+        // Get a specific leave request
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
             => Ok(await _svc.GetLeaveRequestByIdAsync(id));
+            
 
-        /// <summary>Manager approves leave request (first level)</summary>
+        // Manager approves leave request (first level)
         [HttpPost("{id:int}/approve-manager")]
         public async Task<IActionResult> ApproveByManager(int id, [FromBody] LeaveRequestActionDTO dto)
         {
@@ -56,7 +61,7 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(await _svc.ApproveByManagerAsync(id, managerId, dto));
         }
 
-        /// <summary>HR approves leave request (second level — after manager approval)</summary>
+        // HR approves leave request (second level — after manager approval)
         [HttpPost("{id:int}/approve-hr")]
         public async Task<IActionResult> ApproveByHR(int id, [FromBody] LeaveRequestActionDTO dto)
         {
@@ -64,7 +69,7 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(await _svc.ApproveByHRAsync(id, hrId, dto));
         }
 
-        /// <summary>Reject a leave request</summary>
+        // Reject a leave request
         [HttpPost("{id:int}/reject")]
         public async Task<IActionResult> Reject(int id, [FromBody] LeaveRequestActionDTO dto)
         {
@@ -72,7 +77,7 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(await _svc.RejectLeaveAsync(id, actorId, dto));
         }
 
-        /// <summary>Employee cancels their own request</summary>
+        // Employee cancels their own request
         [HttpPost("{id:int}/cancel")]
         public async Task<IActionResult> Cancel(int id)
         {
@@ -82,12 +87,12 @@ namespace ERP_Platform_API.API.Controllers.HR
 
         // ─── Balances ────────────────────────────────────────────────────────────
 
-        /// <summary>Get leave balances for an employee</summary>
+        // Get leave balances for an employee
         [HttpGet("balances/{employeeId:int}")]
         public async Task<IActionResult> GetBalances(int employeeId, [FromQuery] int? year)
             => Ok(await _svc.GetLeaveBalancesAsync(employeeId, year));
 
-        /// <summary>Initialize annual leave balances for an employee</summary>
+        // Initialize annual leave balances for an employee
         [HttpPost("balances/{employeeId:int}/initialize")]
         public async Task<IActionResult> InitializeBalances(int employeeId, [FromQuery] int year)
         {
@@ -97,7 +102,7 @@ namespace ERP_Platform_API.API.Controllers.HR
 
         // ─── Team Calendar ───────────────────────────────────────────────────────
 
-        /// <summary>Get team absence calendar for a department</summary>
+        // Get team absence calendar for a department
         [HttpGet("calendar/{departmentId:int}")]
         public async Task<IActionResult> GetTeamCalendar(int departmentId, [FromQuery] int? month, [FromQuery] int? year)
             => Ok(await _svc.GetTeamCalendarAsync(departmentId, month, year));

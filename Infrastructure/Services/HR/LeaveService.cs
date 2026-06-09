@@ -218,8 +218,9 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return await MapRequestToResponseAsync(requestId);
         }
 
-        // ─── Balances ────────────────────────────────────────────────────────────
 
+
+        // ─── Balances ────────────────────────────────────────────────────────────
         public async Task<IEnumerable<LeaveBalanceSummaryDTO>> GetLeaveBalancesAsync(int employeeId, int? year = null)
         {
             var targetYear = year ?? DateTime.UtcNow.Year;

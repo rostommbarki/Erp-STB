@@ -93,6 +93,17 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> GetBalances(int employeeId, [FromQuery] int? year)
             => Ok(await _svc.GetLeaveBalancesAsync(employeeId, year));
 
+
+        // Get leave balances of the current authenticated Employee
+        [HttpGet("my-balance")]
+        public async Task<IActionResult> GetAuthenticatedEmployeeBalances([FromQuery] int? year)
+        {
+            var employeeId = await GetEmployeeIdAsync();
+            var result = await _svc.GetLeaveBalancesAsync(employeeId, year);
+
+            return Ok(result);
+        }
+
         // Initialize annual leave balances for an employee
         [HttpPost("balances/{employeeId:int}/initialize")]
         public async Task<IActionResult> InitializeBalances(int employeeId, [FromQuery] int year)

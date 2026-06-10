@@ -22,12 +22,33 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpGet("types")]
         public async Task<IActionResult> GetLeaveTypes() => Ok(await _svc.GetLeaveTypesAsync());
 
+        [HttpGet("types/{typeId:int}")]
+        public async Task<IActionResult> GetLeaveTypeById(int typeId)
+        {
+            var result = await _svc.GetLeaveTypeByIdAsync(typeId);
+
+            return Ok(result);
+        }
 
         // Create a new leave type (HR/Admin only)
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,HR")]
         [HttpPost("types")]
         public async Task<IActionResult> CreateLeaveType([FromBody] LeaveTypeCreateDTO dto)
             => Ok(await _svc.CreateLeaveTypeAsync(dto));
+
+        [HttpPatch("types/{id:int}")]
+        public async Task<IActionResult> Update(int id, [FromBody] LeaveTypeUpdateDTO dto)
+        {
+            var result = await _svc.UpdateLeaveTypeAsync(id, dto);
+            return Ok(result);
+        }
+
+        [HttpDelete("types/{id:int}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var result = await _svc.DeleteLeaveTypeAsync(id);
+            return Ok(result);
+        }
 
 
 

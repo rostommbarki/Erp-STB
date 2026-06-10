@@ -64,6 +64,14 @@ namespace ERP_Platform_API.Application.DTOs.HR.Leave
         public bool RequiresJustification { get; set; }
     }
 
+    public class LeaveTypeUpdateDTO
+    {
+        public string? Name                  { get; set; }
+        public int?    AnnualAllowanceDays   { get; set; }
+        public bool?   IsCarryForward        { get; set; }
+        public bool?   RequiresJustification { get; set; }
+    }
+
     public class LeaveTypeResponseDTO
     {
         public int Id { get; set; }

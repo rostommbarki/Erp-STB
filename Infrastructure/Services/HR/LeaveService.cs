@@ -46,6 +46,19 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             });
         }
 
+        public async Task<object> GetLeaveTypeByIdAsync(int typeId)
+        {
+            var leaveType = await _db.LeaveTypes
+                .FirstOrDefaultAsync(lt => lt.Id == typeId)
+                ?? throw new KeyNotFoundException($"Leave type not found.");
+
+            // success response
+            return new
+            {
+                data = leaveType
+            };
+        }
+ 
         public async Task<object> CreateLeaveTypeAsync(LeaveTypeCreateDTO dto)
         {
             var lt = new LeaveType
@@ -58,6 +71,13 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 UpdatedAt = DateTime.UtcNow
             };
 
+            // Validate name uniqueness if being changed
+            if (await _db.LeaveTypes.AnyAsync(lt => lt.Name == dto.Name))
+            {
+                throw new InvalidOperationException(
+                    $"A leave type named '{dto.Name}' already exists.");
+            }
+
             _db.LeaveTypes.Add(lt);
             await _db.SaveChangesAsync();
 
@@ -65,12 +85,95 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return new
             {
                 success = true,
-                message = "Leave type cretaed successfully",
+                message = "Leave type created successfully",
                 data = new
                 {
                     lt.Id, 
                     lt.Name,
                 }
+            };
+        }
+
+        public async Task<object> UpdateLeaveTypeAsync(int id, LeaveTypeUpdateDTO dto)
+        {
+            var leaveType = await _db.LeaveTypes
+                .FirstOrDefaultAsync(lt => lt.Id == id)
+                    ?? throw new KeyNotFoundException($"Leave type not found.");
+
+            // Validate name uniqueness if being changed
+            if (dto.Name != null
+                && dto.Name != leaveType.Name
+                && await _db.LeaveTypes.AnyAsync(lt => lt.Name == dto.Name && lt.Id != id))
+            {
+                throw new InvalidOperationException(
+                    $"A leave type named '{dto.Name}' already exists.");
+            }
+
+            // Validate day count if being changed
+            if (dto.AnnualAllowanceDays.HasValue && dto.AnnualAllowanceDays.Value <= 0)
+                throw new ArgumentException(
+                    "Annual allowance days must be greater than zero.");
+
+            // Apply changes — only update fields that were provided
+            if (dto.Name != null) leaveType.Name = dto.Name.Trim();
+            if (dto.AnnualAllowanceDays.HasValue) leaveType.AnnualAllowanceDays = dto.AnnualAllowanceDays.Value;
+            if (dto.IsCarryForward.HasValue) leaveType.IsCarryForward = dto.IsCarryForward.Value;
+            if (dto.RequiresJustification.HasValue) leaveType.RequiresJustification = dto.RequiresJustification.Value;
+
+            leaveType.UpdatedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync();
+
+            // success response
+            return new
+            {
+                success = true,
+                message = "Leave type updated successfully",
+                data = new
+                {
+                    leaveType.Id,
+                    leaveType.Name,
+                    leaveType.AnnualAllowanceDays,
+                    leaveType.IsCarryForward,
+                    leaveType.RequiresJustification,
+                }
+            };
+        }
+
+        public async Task<object> DeleteLeaveTypeAsync(int id)
+        {
+            var leaveType = await _db.LeaveTypes
+                .FirstOrDefaultAsync(lt => lt.Id == id)
+                    ?? throw new KeyNotFoundException($"Leave type {id} not found.");
+
+            // Guard: prevent deleting a type that has active or pending leave requests
+            // Deleting would orphan historical records and break balance calculations
+            var hasActiveRequests = await _db.LeaveRequests.AnyAsync(r =>
+                r.LeaveTypeId == id &&
+                r.Status != LeaveStatus.Cancelled &&
+                r.Status != LeaveStatus.Rejected);
+
+            if (hasActiveRequests)
+                throw new InvalidOperationException(
+                    "Cannot delete this leave type because it has active or pending leave requests. " +
+                    "Cancel or reject all associated requests first.");
+
+            // Guard: prevent deleting a type that has employee leave balances
+            var hasBalances = await _db.LeaveBalances.AnyAsync(b => b.LeaveTypeId == id);
+
+            if (hasBalances)
+                throw new InvalidOperationException(
+                    "Cannot delete this leave type because employees have leave balances assigned to it. " +
+                    "Remove all associated balances first.");
+
+            _db.LeaveTypes.Remove(leaveType);
+            await _db.SaveChangesAsync();
+
+            // success response
+            return new
+            {
+                success = true,
+                message = "Leave type deleted successfully"
             };
         }
 

@@ -4,7 +4,7 @@
 ## Get latest from `dotnet new gitignore`
 
 # uploads folder
-./wwwroot
+wwwroot
 
 # dotenv files
 .env

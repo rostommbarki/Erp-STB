@@ -160,7 +160,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var payslip = await _db.Payslips
                 .Include(p => p.Employee)
-                    .ThenInclude(e => e.Department)
+                .Include(p => p.Employee.User)
+                .Include(p => p.Employee.Department)
                 .FirstOrDefaultAsync(p => p.Id == id)
                     ?? throw new KeyNotFoundException($"Payslip {id} not found.");
 
@@ -404,6 +405,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             Id = p.Id,
             EmployeeId = p.EmployeeId,
+            EmployeePhotoUrl = p.Employee.PhotoPath,
             EmployeeName = $"{p.Employee.User.FirstName} {p.Employee.User.LastName}",
             PositionTitle = p.Employee?.PositionTitle ?? string.Empty,
             DepartmentName = p.Employee?.Department?.Name ?? string.Empty,

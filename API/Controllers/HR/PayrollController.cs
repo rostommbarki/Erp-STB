@@ -1,7 +1,9 @@
 using ERP_Platform_API.Application.DTOs.HR.Payroll;
 using ERP_Platform_API.Application.Interfaces.HR;
+using ERP_Platform_API.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
 namespace ERP_Platform_API.API.Controllers.HR
@@ -9,9 +11,10 @@ namespace ERP_Platform_API.API.Controllers.HR
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
-    public class PayrollController(IPayrollService payrollService) : ControllerBase
+    public class PayrollController(IPayrollService payrollService, AppDbContext db) : ControllerBase
     {
         private readonly IPayrollService _svc = payrollService;
+        private readonly AppDbContext _db = db;
 
         /// <summary>Generate payslip for an employee for a given month (Tunisian rules)</summary>
         [HttpPost("generate")]
@@ -31,9 +34,14 @@ namespace ERP_Platform_API.API.Controllers.HR
             => Ok(await _svc.GetPayslipByIdAsync(id));
 
         /// <summary>Get all payslips for a specific employee</summary>
-        [HttpGet("employee/{employeeId:int}")]
-        public async Task<IActionResult> GetByEmployee(int employeeId)
-            => Ok(await _svc.GetPayslipsByEmployeeAsync(employeeId));
+        [HttpGet("employee")]
+        public async Task<IActionResult> GetByEmployee()
+        {
+            var employeeId = await GetEmployeeIdAsync();
+            var result = await _svc.GetPayslipsByEmployeeAsync(employeeId);
+
+            return Ok(result);
+        }
 
         /// <summary>Get monthly payroll summary for all employees (HR view)</summary>
         [HttpGet("summary/{year:int}/{month:int}")]
@@ -56,6 +64,22 @@ namespace ERP_Platform_API.API.Controllers.HR
             if (!int.TryParse(userIdClaim, out var userId))
                 return Unauthorized();
             return Ok(await _svc.GetPayslipsByEmployeeAsync(userId));
+        }
+
+        // Helpers
+        private async Task<int> GetEmployeeIdAsync()
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(userIdClaim, out var userId))
+                throw new UnauthorizedAccessException("Invalid token.");
+
+            var employee = await _db.Employees
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.UserId == userId)
+                    ?? throw new UnauthorizedAccessException("Employee profile not found.");
+
+            return employee.Id;
         }
     }
 }

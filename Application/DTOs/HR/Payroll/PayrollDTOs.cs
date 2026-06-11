@@ -13,7 +13,7 @@ namespace ERP_Platform_API.Application.DTOs.HR.Payroll
     {
         public int Id { get; set; }
         public int EmployeeId { get; set; }
-        public string EmployeePhotoUrl { get; set; } = string.Empty;
+        public string? EmployeePhotoUrl { get; set; } = string.Empty;
         public string EmployeeName { get; set; } = string.Empty;
         public string PositionTitle { get; set; } = string.Empty;
         public string DepartmentName { get; set; } = string.Empty;

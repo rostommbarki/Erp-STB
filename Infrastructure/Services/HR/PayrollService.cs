@@ -171,11 +171,12 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<IEnumerable<PayslipResponseDTO>> GetPayslipsByEmployeeAsync(int employeeId)
         {
             var payslips = await _db.Payslips
-                .Include(p => p.Employee)
-                .ThenInclude(e => e.Department)
-                .Where(p => p.EmployeeId == employeeId)
-                .OrderByDescending(p => p.Year)
-                .ThenByDescending(p => p.Month)
+                    .Include(p => p.Employee)
+                    .Include(p => p.Employee.User)
+                    .Include(p => p.Employee.Department)
+                    .Where(p => p.EmployeeId == employeeId)
+                    .OrderByDescending(p => p.Year)
+                    .ThenByDescending(p => p.Month)
                 .ToListAsync();
 
             return payslips.Select(MapPayslipToDTO);
@@ -405,7 +406,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             Id = p.Id,
             EmployeeId = p.EmployeeId,
-            EmployeePhotoUrl = p.Employee.PhotoPath,
+            EmployeePhotoUrl = p.Employee.PhotoPath ?? null,
             EmployeeName = $"{p.Employee.User.FirstName} {p.Employee.User.LastName}",
             PositionTitle = p.Employee?.PositionTitle ?? string.Empty,
             DepartmentName = p.Employee?.Department?.Name ?? string.Empty,

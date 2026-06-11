@@ -18,6 +18,13 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> Generate([FromBody] PayslipGenerateDTO dto)
             => Ok(await _svc.GeneratePayslipAsync(dto));
 
+        [HttpGet("all")]
+        public async Task<ActionResult<IEnumerable<PayslipResponseDTO>>> GetPayslips([FromQuery] int? year, [FromQuery] int? month)
+        {
+            var payslips = await _svc.GetPayslipsAsync(year, month);
+            return Ok(payslips);
+        }
+
         /// <summary>Get a payslip by ID</summary>
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)

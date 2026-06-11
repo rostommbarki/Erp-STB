@@ -138,6 +138,24 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             return MapPayslipToDTO(saved);
         }
+        
+        public async Task<IEnumerable<PayslipResponseDTO>> GetPayslipsAsync(int? year = null, int? month = null)
+        {
+            // Default to current month/year if not provided
+            var targetYear = year ?? DateTime.Today.Year;
+            var targetMonth = month ?? DateTime.Today.Month;
+
+            var payslips = await _db.Payslips
+                .Include(p => p.Employee)
+                .Include(p => p.Employee.User)
+                .Include(e => e.Employee.Department)
+                .Where(p => p.Year == targetYear && p.Month == targetMonth)
+                .OrderBy(p => p.Employee.User.LastName)
+                .ToListAsync();
+
+            return payslips.Select(MapPayslipToDTO);
+        }
+
         public async Task<PayslipResponseDTO> GetPayslipByIdAsync(int id)
         {
             var payslip = await _db.Payslips
@@ -188,9 +206,10 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             var payslip = await _db.Payslips
                 .Include(p => p.Employee)
-                .ThenInclude(e => e.Department)
+                .Include(p => p.Employee.User)
+                .Include(p => p.Employee.Department)
                 .FirstOrDefaultAsync(p => p.Id == payslipId)
-                ?? throw new KeyNotFoundException($"Payslip {payslipId} not found.");
+                    ?? throw new KeyNotFoundException($"Payslip {payslipId} not found.");
 
             QuestPDF.Settings.License = LicenseType.Community;
 

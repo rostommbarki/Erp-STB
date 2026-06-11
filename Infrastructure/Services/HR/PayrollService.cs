@@ -30,7 +30,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 .Include(e => e.Department)
                 .Include(e => e.Child)
                 .FirstOrDefaultAsync(e => e.Id == dto.EmployeeId)
-                ?? throw new KeyNotFoundException("Employee not found.");
+                    ?? throw new KeyNotFoundException("Employee not found.");
 
             // Attendance 
             var attendanceRecords = await _db.AttendanceRecords
@@ -130,7 +130,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             await _db.SaveChangesAsync();
 
             var saved = await _db.Payslips
-                .Include(p => p.Employee).ThenInclude(e => e.Department)
+                .Include(p => p.Employee.User)
+                .Include(p => p.Employee.Department)
                 .FirstAsync(p => p.EmployeeId == dto.EmployeeId
                             && p.Month == dto.Month
                             && p.Year == dto.Year);
@@ -384,7 +385,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             Id = p.Id,
             EmployeeId = p.EmployeeId,
-            EmployeeName = $"{p.Employee.User?.FirstName} {p.Employee.User?.LastName}",
+            EmployeeName = $"{p.Employee.User.FirstName} {p.Employee.User.LastName}",
             PositionTitle = p.Employee?.PositionTitle ?? string.Empty,
             DepartmentName = p.Employee?.Department?.Name ?? string.Empty,
             Month = p.Month,

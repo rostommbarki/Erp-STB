@@ -59,6 +59,15 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> GetAll([FromQuery] int? employeeId, [FromQuery] string? status)
             => Ok(await _svc.GetAllLeaveRequestsAsync(employeeId, status));
 
+        [HttpGet("me")]
+        public async Task<IActionResult> GetAuthenticatedUserRequests()
+        {
+            var employeeId = await GetEmployeeIdAsync();
+            var result = await _svc.GetAuthenticatedUserRequestsAsync(employeeId);
+
+            return Ok(result);
+        }
+
         // Submit a new leave request
         [HttpPost]
         public async Task<IActionResult> Submit([FromForm] LeaveRequestCreateDTO dto, IFormFile? justification)

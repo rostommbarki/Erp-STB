@@ -258,6 +258,22 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return requests.Select(MapRequestToDTO);
         }
 
+        public async Task<IEnumerable<LeaveRequestResponseDTO>> GetAuthenticatedUserRequestsAsync(int employeeId)
+        {
+            var query = _db.LeaveRequests
+                .Where(lt => lt.EmployeeId == employeeId)
+                .Include(r => r.Employee)
+                    .ThenInclude(e => e.User)
+                .Include(r => r.LeaveType)
+                .AsQueryable();
+
+            var requests = await query
+                    .OrderByDescending(r => r.CreatedAt)
+                    .ToListAsync();
+
+            return requests.Select(MapRequestToDTO);
+        }
+
         public async Task<LeaveRequestResponseDTO> ApproveByManagerAsync(int requestId, int managerId, LeaveRequestActionDTO dto)
         {
             var request = await _db.LeaveRequests.FindAsync(requestId)

@@ -15,6 +15,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
         Task<object> SubmitLeaveRequestAsync(int employeeId, LeaveRequestCreateDTO dto, IFormFile? justification);
         Task<LeaveRequestResponseDTO> GetLeaveRequestByIdAsync(int id);
         Task<IEnumerable<LeaveRequestResponseDTO>> GetAllLeaveRequestsAsync(int? employeeId = null, string? status = null);
+        Task<IEnumerable<LeaveRequestResponseDTO>> GetAuthenticatedUserRequestsAsync(int employeeId);
         Task<LeaveRequestResponseDTO> ApproveByManagerAsync(int requestId, int managerId, LeaveRequestActionDTO dto);
         Task<LeaveRequestResponseDTO> ApproveByHRAsync(int requestId, int hrId, LeaveRequestActionDTO dto);
         Task<LeaveRequestResponseDTO> RejectLeaveAsync(int requestId, int actorId, LeaveRequestActionDTO dto);

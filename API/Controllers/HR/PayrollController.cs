@@ -66,6 +66,15 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(await _svc.GetPayslipsByEmployeeAsync(userId));
         }
 
+        // Delete a Payslip
+        [HttpDelete("{payslipId:int}")]
+        public async Task<IActionResult> DeletePayslip(int payslipId)
+        {
+            var result = await _svc.DeletePayslipAsync(payslipId);
+
+            return Ok(result);
+        }
+
         // Helpers
         private async Task<int> GetEmployeeIdAsync()
         {

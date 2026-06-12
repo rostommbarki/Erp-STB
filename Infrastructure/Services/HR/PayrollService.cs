@@ -182,6 +182,23 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return payslips.Select(MapPayslipToDTO);
         }
 
+        // Delete CNSS details
+        public async Task<object> DeletePayslipAsync(int payslipId)
+        {
+            var payslip = await _db.Payslips.FindAsync(payslipId)
+                ?? throw new KeyNotFoundException("Payslip to delete not found");
+
+            _db.Payslips.Remove(payslip);
+            await _db.SaveChangesAsync();
+
+            // success response
+            return new
+            {
+                success = true,
+                message = "Payslip deleted successfully"
+            };
+        }
+
         public async Task<PayrollSummaryDTO> GetMonthlySummaryAsync(int year, int month)
         {
             var payslips = await _db.Payslips

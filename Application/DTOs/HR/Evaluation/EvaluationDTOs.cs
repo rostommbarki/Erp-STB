@@ -21,6 +21,24 @@ namespace ERP_Platform_API.Application.DTOs.HR.Evaluation
         public int EvaluationYear { get; set; }
     }
 
+    public class TemplateFilterDTO
+    {
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
+        public int? Year { get; set; }
+        public string? SearchName { get; set; }
+    }
+
+    public class EvaluationTemplateResponseDTO
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public int Year { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime UpdatedAt { get; set; }
+        public List<EvaluationCriterionDTO> Criteria { get; set; } = new();
+    }
+
     public class SelfEvalSubmitDTO
     {
         public required List<EvaluationScoreDTO> Scores { get; set; }

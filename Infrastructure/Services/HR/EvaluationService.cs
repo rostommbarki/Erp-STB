@@ -1,3 +1,4 @@
+using ERP_Platform_API.Application.DTOs.Common;
 using ERP_Platform_API.Application.DTOs.HR.Evaluation;
 using ERP_Platform_API.Application.Enums.HR;
 using ERP_Platform_API.Application.Interfaces.HR;
@@ -12,7 +13,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
     {
         private readonly AppDbContext _db = db;
 
-        public async Task<EvaluationFormResponseDTO> CreateTemplateAsync(EvaluationTemplateCreateDTO dto)
+        public async Task<object> CreateTemplateAsync(EvaluationTemplateCreateDTO dto)
         {
             var criteriaJson = JsonSerializer.Serialize(dto.Criteria);
             var template = new EvaluationTemplate
@@ -28,13 +29,62 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             await _db.SaveChangesAsync();
 
             // Return a minimal response wrapped in a form shape (template info only)
-            return new EvaluationFormResponseDTO
+            return new
             {
-                Id = template.Id,
-                TemplateId = template.Id,
-                TemplateName = template.Name,
-                EvaluationYear = template.Year,
-                CreatedAt = template.CreatedAt
+                success = true,
+                message = "Template created successfully",
+                data = new EvaluationFormResponseDTO
+                {
+                    Id = template.Id,
+                    TemplateId = template.Id,
+                    TemplateName = template.Name,
+                    EvaluationYear = template.Year,
+                    CreatedAt = template.CreatedAt
+                }  
+            };
+        }
+
+        public async Task<PagedResult<EvaluationTemplateResponseDTO>> GetTemplatesAsync(TemplateFilterDTO filter)
+        {
+            var query = _db.EvaluationTemplates.AsQueryable();
+
+            // Filter by year
+            if (filter.Year.HasValue)
+                query = query.Where(t => t.Year == filter.Year.Value);
+
+            // Search by name (case‑insensitive contains)
+            if (!string.IsNullOrWhiteSpace(filter.SearchName))
+                query = query.Where(t => t.Name.ToLower().Contains(filter.SearchName.ToLower()));
+
+            // Total count before pagination
+            var totalCount = await query.CountAsync();
+
+            // Order and paginate
+            var templates = await query
+                .OrderByDescending(t => t.Year)
+                .ThenBy(t => t.Name)
+                .Skip((filter.Page - 1) * filter.PageSize)
+                .Take(filter.PageSize)
+                .ToListAsync();
+
+            // Map to DTOs
+            var items = templates.Select(t => new EvaluationTemplateResponseDTO
+            {
+                Id = t.Id,
+                Name = t.Name,
+                Year = t.Year,
+                CreatedAt = t.CreatedAt,
+                UpdatedAt = t.UpdatedAt,
+                Criteria = JsonSerializer.Deserialize<List<EvaluationCriterionDTO>>(t.CriteriaJson)
+                        ?? new List<EvaluationCriterionDTO>()
+            });
+
+            return new PagedResult<EvaluationTemplateResponseDTO>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNumber = filter.Page,
+                PageSize = filter.PageSize
             };
         }
 

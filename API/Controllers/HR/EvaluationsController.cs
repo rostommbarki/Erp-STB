@@ -1,3 +1,4 @@
+using ERP_Platform_API.Application.DTOs.Common;
 using ERP_Platform_API.Application.DTOs.HR.Evaluation;
 using ERP_Platform_API.Application.Interfaces.HR;
 using Microsoft.AspNetCore.Authorization;
@@ -14,9 +15,36 @@ namespace ERP_Platform_API.API.Controllers.HR
         private readonly IEvaluationService _svc = evaluationService;
 
         /// <summary>Create an evaluation template with configurable criteria</summary>
-        [Authorize(Roles = "Admin")][HttpPost("templates")]
+        // [Authorize(Roles = "Admin")]
+        [HttpPost("templates")]
         public async Task<IActionResult> CreateTemplate([FromBody] EvaluationTemplateCreateDTO dto)
-            => Ok(await _svc.CreateTemplateAsync(dto));
+        {
+            var result = await _svc.CreateTemplateAsync(dto);
+
+            return Created("", result);
+        }
+
+
+        [HttpGet("templates")]
+        public async Task<ActionResult<PagedResult<EvaluationTemplateResponseDTO>>> GetTemplates(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10,
+            [FromQuery] int? year = null,
+            [FromQuery] string? search = null)
+        {
+            var filter = new TemplateFilterDTO
+            {
+                Page = page,
+                PageSize = pageSize,
+                Year = year,
+                SearchName = search
+            };
+
+            var result = await _svc.GetTemplatesAsync(filter);
+
+            return Ok(result);
+        }
+
 
         /// <summary>Create an evaluation form for an employee (for the current year)</summary>
         [HttpPost]

@@ -1,3 +1,4 @@
+using ERP_Platform_API.Application.DTOs.Common;
 using ERP_Platform_API.Application.DTOs.HR.Evaluation;
 
 namespace ERP_Platform_API.Application.Interfaces.HR
@@ -5,10 +6,11 @@ namespace ERP_Platform_API.Application.Interfaces.HR
     public interface IEvaluationService
     {
         // Templates
-        Task<EvaluationFormResponseDTO> CreateTemplateAsync(EvaluationTemplateCreateDTO dto);
+        Task<object> CreateTemplateAsync(EvaluationTemplateCreateDTO dto);
 
         // Forms
         Task<EvaluationFormResponseDTO> CreateEvaluationFormAsync(EvaluationFormCreateDTO dto);
+        Task<PagedResult<EvaluationTemplateResponseDTO>> GetTemplatesAsync(TemplateFilterDTO filter);
         Task<EvaluationFormResponseDTO> GetEvaluationFormByIdAsync(int id);
         Task<IEnumerable<EvaluationFormResponseDTO>> GetEvaluationsByEmployeeAsync(int employeeId);
         Task<IEnumerable<EvaluationFormResponseDTO>> GetAllEvaluationsAsync(int? year = null);

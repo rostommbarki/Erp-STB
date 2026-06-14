@@ -45,6 +45,30 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(result);
         }
 
+        [HttpGet("templates/{templateId:int}")]
+        public async Task<IActionResult> GetTemplateById(int templateId)
+        {
+            var result = await _svc.GetTemplateByIdAsync(templateId);
+
+            return Ok(result);
+        }
+
+        [HttpPut("templates/{templateId:int}")]
+        public async Task<IActionResult> UpdateTemplate(int templateId, [FromBody] EvaluationTemplateUpdateDTO dto)
+        {
+            var result = await _svc.UpdateTemplateAsync(templateId, dto);
+
+            return Ok(result);
+        }
+
+        [HttpDelete("templates/{templateId:int}")]
+        public async Task<IActionResult> DeleteTemplate(int templateId)
+        {
+            var result = await _svc.DeleteTemplateAsync(templateId);
+
+            return Ok(result);
+        }
+
 
         /// <summary>Create an evaluation form for an employee (for the current year)</summary>
         [HttpPost]

@@ -88,6 +88,84 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
+        public async Task<EvaluationTemplateResponseDTO> GetTemplateByIdAsync(int id)
+        {
+            var template = await _db.EvaluationTemplates
+                    .FirstOrDefaultAsync(t => t.Id == id)
+                ?? throw new KeyNotFoundException($"Template not found.");
+
+            // success response
+            return new EvaluationTemplateResponseDTO
+            {
+                Id = template.Id,
+                Name = template.Name,
+                Year = template.Year,
+                CreatedAt = template.CreatedAt,
+                UpdatedAt = template.UpdatedAt,
+                Criteria = JsonSerializer.Deserialize<List<EvaluationCriterionDTO>>(template.CriteriaJson)
+                        ?? new List<EvaluationCriterionDTO>()
+            };
+        }
+
+        public async Task<object> UpdateTemplateAsync(int templateId, EvaluationTemplateUpdateDTO dto)
+        {
+            var template = await _db.EvaluationTemplates
+                    .FindAsync(templateId)
+                ?? throw new KeyNotFoundException($"Template not found.");
+
+            if (dto.Name != null)
+                template.Name = dto.Name;
+
+            if (dto.Year.HasValue)
+                template.Year = dto.Year.Value;
+
+            if (dto.Criteria != null)
+                template.CriteriaJson = JsonSerializer.Serialize(dto.Criteria);
+
+            template.UpdatedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync();
+
+            // success response
+            return new
+            {
+                success = true,
+                message = "Template updated successfully",
+                data = new EvaluationTemplateResponseDTO
+                {
+                    Id = template.Id,
+                    Name = template.Name,
+                    Year = template.Year,
+                    CreatedAt = template.CreatedAt,
+                    UpdatedAt = template.UpdatedAt,
+                    Criteria = dto.Criteria ?? JsonSerializer.Deserialize<List<EvaluationCriterionDTO>>(template.CriteriaJson)
+                }
+            };
+        }
+
+        public async Task<object> DeleteTemplateAsync(int templateId)
+        {
+            var template = await _db.EvaluationTemplates
+                    .FindAsync(templateId)
+                ?? throw new KeyNotFoundException($"Template not found.");
+
+            // Check if any evaluation forms reference this template
+            bool hasForms = await _db.EvaluationForms.AnyAsync(f => f.TemplateId == templateId);
+            if (hasForms)
+                throw new InvalidOperationException(
+                    $"Cannot delete template because it is used by one or more evaluation forms.");
+
+            _db.EvaluationTemplates.Remove(template);
+            await _db.SaveChangesAsync();
+
+            // success response
+            return new
+            {
+                success = true,
+                message = $"Template deleted successfully."
+            };
+        }
+
         public async Task<EvaluationFormResponseDTO> CreateEvaluationFormAsync(EvaluationFormCreateDTO dto)
         {
             var alreadyExists = await _db.EvaluationForms.AnyAsync(

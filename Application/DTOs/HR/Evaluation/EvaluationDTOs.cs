@@ -29,6 +29,13 @@ namespace ERP_Platform_API.Application.DTOs.HR.Evaluation
         public string? SearchName { get; set; }
     }
 
+    public class EvaluationTemplateUpdateDTO
+    {
+        public string? Name { get; set; }
+        public int? Year { get; set; }
+        public List<EvaluationCriterionDTO>? Criteria { get; set; }
+    }
+
     public class EvaluationTemplateResponseDTO
     {
         public int Id { get; set; }

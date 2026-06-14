@@ -11,6 +11,9 @@ namespace ERP_Platform_API.Application.Interfaces.HR
         // Forms
         Task<EvaluationFormResponseDTO> CreateEvaluationFormAsync(EvaluationFormCreateDTO dto);
         Task<PagedResult<EvaluationTemplateResponseDTO>> GetTemplatesAsync(TemplateFilterDTO filter);
+        Task<EvaluationTemplateResponseDTO> GetTemplateByIdAsync(int id);
+        Task<object> UpdateTemplateAsync(int templateId, EvaluationTemplateUpdateDTO dto);
+        Task<object> DeleteTemplateAsync(int templateId);
         Task<EvaluationFormResponseDTO> GetEvaluationFormByIdAsync(int id);
         Task<IEnumerable<EvaluationFormResponseDTO>> GetEvaluationsByEmployeeAsync(int employeeId);
         Task<IEnumerable<EvaluationFormResponseDTO>> GetAllEvaluationsAsync(int? year = null);

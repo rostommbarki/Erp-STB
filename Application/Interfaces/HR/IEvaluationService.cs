@@ -20,8 +20,8 @@ namespace ERP_Platform_API.Application.Interfaces.HR
         Task<PagedResult<EvaluationFormResponseDTO>> GetAllEvaluationsAsync(EvaluationFilterDTO filter);
 
         // Workflow steps
-        Task<EvaluationFormResponseDTO> SubmitSelfEvaluationAsync(int formId, int employeeId, SelfEvalSubmitDTO dto);
-        Task<EvaluationFormResponseDTO> SubmitManagerEvaluationAsync(int formId, int managerId, ManagerEvalSubmitDTO dto);
-        Task<EvaluationFormResponseDTO> ValidateByHRAsync(int formId, int hrId, HRValidationDTO dto);
+        Task<object> SubmitSelfEvaluationAsync(int formId, int employeeId, SelfEvalSubmitDTO dto);
+        Task<object> SubmitManagerEvaluationAsync(int formId, int managerId, ManagerEvalSubmitDTO dto);
+        Task<object> ValidateByHRAsync(int formId, int hrId, HRValidationDTO dto);
     }
 }

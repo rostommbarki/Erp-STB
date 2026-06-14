@@ -219,8 +219,50 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
-        public async Task<EvaluationFormResponseDTO> GetEvaluationFormByIdAsync(int id) 
-            => await MapFormToResponseAsync(id);
+        public async Task<EvaluationFormResponseDTO> GetEvaluationFormByIdAsync(int id)
+        {
+            var form = await _db.EvaluationForms
+                .Include(f => f.Employee)
+                    .ThenInclude(e => e.User)
+                .Include(f => f.Evaluator)
+                    .ThenInclude(e => e.User)
+                .Include(f => f.Template)
+                .FirstOrDefaultAsync(f => f.Id == id) 
+                    ?? throw new KeyNotFoundException("Evaluation form not found");
+
+            var criteria = form.Template?.CriteriaJson is { Length: > 0 } json
+                ? JsonSerializer.Deserialize<List<EvaluationCriterionDTO>>(json)
+                    ?? new List<EvaluationCriterionDTO>()
+                : new List<EvaluationCriterionDTO>();
+
+            return new EvaluationFormResponseDTO
+            {
+                Id = form.Id,
+                EmployeeId = form.EmployeeId,
+                EmployeeName = form.Employee != null
+                    ? $"{form.Employee.User.FirstName} {form.Employee.User.LastName}"
+                    : string.Empty,
+                EvaluatorId = form.EvaluatorId,
+                EvaluatorName = form.Evaluator != null
+                    ? $"{form.Evaluator.User.FirstName} {form.Evaluator.User.LastName}"
+                    : string.Empty,
+                TemplateId = form.TemplateId,
+                TemplateName = form.Template?.Name ?? string.Empty,
+                EvaluationYear = form.EvaluationYear,
+                CurrentStep = form.CurrentStep.ToString(),
+                SelfEvalScore = form.SelfEvalScore,
+                ManagerScore = form.ManagerScore,
+                HRValidatedScore = form.HRValidatedScore,
+                SelfEvalComments = form.SelfEvalComments,
+                ManagerComments = form.ManagerComments,
+                HRComments = form.HRComments,
+                SelfEvalSubmittedAt = form.SelfEvalSubmittedAt,
+                ManagerEvalSubmittedAt = form.ManagerEvalSubmittedAt,
+                HRValidatedAt = form.HRValidatedAt,
+                CreatedAt = form.CreatedAt,
+                Criteria = criteria
+            };
+        }
 
         public async Task<IEnumerable<EvaluationFormResponseDTO>> GetEvaluationsByEmployeeAsync(int employeeId)
         {
@@ -271,7 +313,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
-        public async Task<EvaluationFormResponseDTO> SubmitSelfEvaluationAsync(int formId, int employeeId, SelfEvalSubmitDTO dto)
+        public async Task<object> SubmitSelfEvaluationAsync(int formId, int employeeId, SelfEvalSubmitDTO dto)
         {
             var form = await _db.EvaluationForms.FindAsync(formId)
                 ?? throw new KeyNotFoundException("Evaluation form not found.");
@@ -290,10 +332,20 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             form.CurrentStep = EvaluationStep.ManagerEvaluation;
 
             await _db.SaveChangesAsync();
-            return await MapFormToResponseAsync(formId);
+
+            // success response
+            return new
+            {
+                success = true,
+                messasge = "Self evaluation submitted successfully",
+                data = new
+                {
+                    form.Id
+                }
+            };
         }
 
-        public async Task<EvaluationFormResponseDTO> SubmitManagerEvaluationAsync(int formId, int managerId, ManagerEvalSubmitDTO dto)
+        public async Task<object> SubmitManagerEvaluationAsync(int formId, int managerId, ManagerEvalSubmitDTO dto)
         {
             var form = await _db.EvaluationForms.FindAsync(formId)
                 ?? throw new KeyNotFoundException("Evaluation form not found.");
@@ -310,10 +362,20 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             form.CurrentStep = EvaluationStep.HRValidation;
 
             await _db.SaveChangesAsync();
-            return await MapFormToResponseAsync(formId);
+
+            // success response
+            return new
+            {
+                success = true,
+                messasge = "Evaluation submitted successfully",
+                data = new
+                {
+                    form.Id
+                }
+            };
         }
 
-        public async Task<EvaluationFormResponseDTO> ValidateByHRAsync(int formId, int hrId, HRValidationDTO dto)
+        public async Task<object> ValidateByHRAsync(int formId, int hrId, HRValidationDTO dto)
         {
             var form = await _db.EvaluationForms.FindAsync(formId)
                 ?? throw new KeyNotFoundException("Evaluation form not found.");
@@ -328,7 +390,17 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             form.CurrentStep = EvaluationStep.Completed;
 
             await _db.SaveChangesAsync();
-            return await MapFormToResponseAsync(formId);
+
+            // success response
+            return new
+            {
+                success = true,
+                messasge = "Evaluation submitted successfully",
+                data = new
+                {
+                    form.Id
+                }
+            };
         }
 
 

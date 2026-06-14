@@ -1,8 +1,10 @@
 using ERP_Platform_API.Application.DTOs.Common;
 using ERP_Platform_API.Application.DTOs.HR.Evaluation;
 using ERP_Platform_API.Application.Interfaces.HR;
+using ERP_Platform_API.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
 namespace ERP_Platform_API.API.Controllers.HR
@@ -10,9 +12,10 @@ namespace ERP_Platform_API.API.Controllers.HR
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
-    public class EvaluationsController(IEvaluationService evaluationService) : ControllerBase
+    public class EvaluationsController(IEvaluationService evaluationService, AppDbContext db) : ControllerBase
     {
         private readonly IEvaluationService _svc = evaluationService;
+        private readonly AppDbContext _db = db;
 
         /// <summary>Create an evaluation template with configurable criteria</summary>
         // [Authorize(Roles = "Admin")]
@@ -125,30 +128,45 @@ namespace ERP_Platform_API.API.Controllers.HR
         [HttpPost("{id:int}/self-eval")]
         public async Task<IActionResult> SubmitSelfEval(int id, [FromBody] SelfEvalSubmitDTO dto)
         {
-            var employeeId = GetActorId();
-            return Ok(await _svc.SubmitSelfEvaluationAsync(id, employeeId, dto));
+            var employeeId = await GetActorId();
+            var result = await _svc.SubmitSelfEvaluationAsync(id, employeeId, dto);
+
+            return Ok(result);
         }
 
         /// <summary>Manager submits evaluation (Step 2)</summary>
         [HttpPost("{id:int}/manager-eval")]
         public async Task<IActionResult> SubmitManagerEval(int id, [FromBody] ManagerEvalSubmitDTO dto)
         {
-            var managerId = GetActorId();
-            return Ok(await _svc.SubmitManagerEvaluationAsync(id, managerId, dto));
+            var managerId = await GetActorId();
+            var result = await _svc.SubmitManagerEvaluationAsync(id, managerId, dto);
+
+            return Ok(result);
         }
 
         /// <summary>HR Director validates and sets final score (Step 3)</summary>
         [HttpPost("{id:int}/hr-validate")]
         public async Task<IActionResult> HRValidate(int id, [FromBody] HRValidationDTO dto)
         {
-            var hrId = GetActorId();
-            return Ok(await _svc.ValidateByHRAsync(id, hrId, dto));
+            var hrId = await GetActorId();
+            var result = await _svc.ValidateByHRAsync(id, hrId, dto);
+
+            return Ok(result);
         }
 
-        private int GetActorId()
+        private async Task<int> GetActorId()
         {
-            var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            return int.TryParse(claim, out var id) ? id : throw new UnauthorizedAccessException();
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(userIdClaim, out var userId))
+                throw new UnauthorizedAccessException("Invalid token.");
+
+            var employee = await _db.Employees
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.UserId == userId)
+                    ?? throw new UnauthorizedAccessException("Employee profile not found.");
+
+            return employee.Id;
         }
     }
 }

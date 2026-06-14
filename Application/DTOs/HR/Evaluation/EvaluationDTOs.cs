@@ -94,6 +94,7 @@ namespace ERP_Platform_API.Application.DTOs.HR.Evaluation
         public string? SelfEvalComments { get; set; }
         public string? ManagerComments { get; set; }
         public string? HRComments { get; set; }
+        public List<EvaluationCriterionDTO>? Criteria { get; set; } = [];
         public DateTime? SelfEvalSubmittedAt { get; set; }
         public DateTime? ManagerEvalSubmittedAt { get; set; }
         public DateTime? HRValidatedAt { get; set; }

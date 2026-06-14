@@ -99,8 +99,22 @@ namespace ERP_Platform_API.API.Controllers.HR
 
         /// <summary>Get all evaluations (HR view) — optionally filtered by year</summary>
         [HttpGet]
-        public async Task<IActionResult> GetAll([FromQuery] int? year)
-            => Ok(await _svc.GetAllEvaluationsAsync(year));
+        public async Task<IActionResult> GetAll(
+            [FromQuery] int? year = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10)
+        {
+            var filter = new EvaluationFilterDTO
+            {
+                Page = page,
+                PageSize = pageSize,
+                Year = year,
+            };
+
+            var result = await _svc.GetAllEvaluationsAsync(filter);
+
+            return Ok(result);
+        }
 
         /// <summary>Get evaluation history for an employee</summary>
         [HttpGet("employee/{employeeId:int}")]

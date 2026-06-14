@@ -233,15 +233,40 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return forms.Select(MapFormToDTO);
         }
 
-        public async Task<IEnumerable<EvaluationFormResponseDTO>> GetAllEvaluationsAsync(int? year = null)
+        public async Task<PagedResult<EvaluationFormResponseDTO>> GetAllEvaluationsAsync(EvaluationFilterDTO filter)
         {
             var query = _db.EvaluationForms
                 .Include(f => f.Template)
                 .Include(f => f.Employee)
+                    .ThenInclude(e => e.User)
                 .AsQueryable();
-            if (year.HasValue) query = query.Where(f => f.EvaluationYear == year);
-            var forms = await query.OrderByDescending(f => f.EvaluationYear).ToListAsync();
-            return forms.Select(MapFormToDTO);
+
+            // Apply year filter
+            if (filter.Year.HasValue)
+                query = query.Where(f => f.EvaluationYear == filter.Year.Value);
+
+            // Total count before pagination
+            var totalCount = await query.CountAsync();
+
+            // Order and paginate
+            var forms = await query
+                .OrderByDescending(f => f.EvaluationYear)
+                .ThenBy(f => f.Employee.User.LastName)   // optional secondary sort
+                .Skip((filter.Page - 1) * filter.PageSize)
+                .Take(filter.PageSize)
+                .ToListAsync();
+
+            // Map to DTOs
+            var items = forms.Select(MapFormToDTO);
+
+            // success response
+            return new PagedResult<EvaluationFormResponseDTO>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNumber = filter.Page,
+                PageSize = filter.PageSize
+            };
         }
 
         public async Task<EvaluationFormResponseDTO> SubmitSelfEvaluationAsync(int formId, int employeeId, SelfEvalSubmitDTO dto)

@@ -7,6 +7,14 @@ namespace ERP_Platform_API.Application.DTOs.HR.Evaluation
         public required List<EvaluationCriterionDTO> Criteria { get; set; }
     }
 
+    public class TemplateFilterDTO
+    {
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
+        public int? Year { get; set; }
+        public string? SearchName { get; set; }
+    }
+
     public class EvaluationCriterionDTO
     {
         public required string Name { get; set; }
@@ -21,12 +29,11 @@ namespace ERP_Platform_API.Application.DTOs.HR.Evaluation
         public int EvaluationYear { get; set; }
     }
 
-    public class TemplateFilterDTO
+    public class EvaluationFilterDTO
     {
+        public int? Year { get; set; }
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 10;
-        public int? Year { get; set; }
-        public string? SearchName { get; set; }
     }
 
     public class EvaluationTemplateUpdateDTO

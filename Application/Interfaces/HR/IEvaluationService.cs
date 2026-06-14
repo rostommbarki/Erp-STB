@@ -17,7 +17,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
         Task<object> CreateEvaluationFormAsync(EvaluationFormCreateDTO dto);
         Task<EvaluationFormResponseDTO> GetEvaluationFormByIdAsync(int id);
         Task<IEnumerable<EvaluationFormResponseDTO>> GetEvaluationsByEmployeeAsync(int employeeId);
-        Task<IEnumerable<EvaluationFormResponseDTO>> GetAllEvaluationsAsync(int? year = null);
+        Task<PagedResult<EvaluationFormResponseDTO>> GetAllEvaluationsAsync(EvaluationFilterDTO filter);
 
         // Workflow steps
         Task<EvaluationFormResponseDTO> SubmitSelfEvaluationAsync(int formId, int employeeId, SelfEvalSubmitDTO dto);

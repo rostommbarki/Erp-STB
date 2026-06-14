@@ -239,6 +239,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 .Include(f => f.Template)
                 .Include(f => f.Employee)
                     .ThenInclude(e => e.User)
+                .Include(f => f.Evaluator)
+                .Include(f => f.Evaluator.User)
                 .AsQueryable();
 
             // Apply year filter
@@ -251,7 +253,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             // Order and paginate
             var forms = await query
                 .OrderByDescending(f => f.EvaluationYear)
-                .ThenBy(f => f.Employee.User.LastName)   // optional secondary sort
+                .ThenBy(f => f.Employee.User.LastName) // optional secondary sort
                 .Skip((filter.Page - 1) * filter.PageSize)
                 .Take(filter.PageSize)
                 .ToListAsync();
@@ -329,8 +331,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return await MapFormToResponseAsync(formId);
         }
 
-        // Helpers
 
+        // Helpers
         private async Task<EvaluationFormResponseDTO> MapFormToResponseAsync(int id)
         {
             var form = await _db.EvaluationForms
@@ -348,6 +350,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             Id = f.Id,
             EmployeeId = f.EmployeeId,
             EmployeeName = f.Employee != null ? $"{f.Employee.User.FirstName} {f.Employee.User.LastName}" : string.Empty,
+            EvaluatorId = f.EvaluatorId ?? null,
+            EvaluatorName = f.Evaluator != null ? $"{f.Evaluator.User.FirstName} {f.Evaluator.User.LastName}" : string.Empty,
             TemplateId = f.TemplateId,
             TemplateName = f.Template?.Name ?? string.Empty,
             EvaluationYear = f.EvaluationYear,

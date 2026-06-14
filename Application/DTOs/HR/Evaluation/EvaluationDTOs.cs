@@ -82,6 +82,8 @@ namespace ERP_Platform_API.Application.DTOs.HR.Evaluation
         public int Id { get; set; }
         public int EmployeeId { get; set; }
         public string EmployeeName { get; set; } = string.Empty;
+        public int? EvaluatorId { get; set; }
+        public string? EvaluatorName { get; set; } = string.Empty;
         public int TemplateId { get; set; }
         public string TemplateName { get; set; } = string.Empty;
         public int EvaluationYear { get; set; }

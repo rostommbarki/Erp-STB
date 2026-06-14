@@ -7,6 +7,7 @@
         Employee = 3,
         FinanceDirector = 4,
         ProjectManager = 5,
-        CEO = 6
+        CEO = 6,
+        hr = 7
     }
 }

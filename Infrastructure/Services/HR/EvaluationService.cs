@@ -269,9 +269,11 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             var forms = await _db.EvaluationForms
                 .Include(f => f.Template)
                 .Include(f => f.Employee)
+                    .ThenInclude(e => e.User)
                 .Where(f => f.EmployeeId == employeeId)
                 .OrderByDescending(f => f.EvaluationYear)
                 .ToListAsync();
+
             return forms.Select(MapFormToDTO);
         }
 

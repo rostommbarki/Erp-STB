@@ -128,9 +128,14 @@ namespace ERP_Platform_API.API.Controllers.HR
         }
 
         /// <summary>Get evaluation history for an employee</summary>
-        [HttpGet("employee/{employeeId:int}")]
-        public async Task<IActionResult> GetByEmployee(int employeeId)
-            => Ok(await _svc.GetEvaluationsByEmployeeAsync(employeeId));
+        [HttpGet("employee/me")]
+        public async Task<IActionResult> GetByEmployee()
+        {
+            var employeeId = await GetActorId();
+            var result = await _svc.GetEvaluationsByEmployeeAsync(employeeId);   
+
+            return Ok(result);         
+        }
 
         /// <summary>Employee submits self-evaluation (Step 1)</summary>
         [HttpPost("{id:int}/self-eval")]

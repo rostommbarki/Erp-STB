@@ -313,6 +313,22 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
+        public async Task<object> DeleteEvaluationFormAsync(int id)
+        {
+            var form = await _db.EvaluationForms.FindAsync(id) ??
+                throw new KeyNotFoundException($"Evaluation form not found.");
+
+            _db.EvaluationForms.Remove(form);
+            await _db.SaveChangesAsync();
+
+            // success response
+            return new
+            {
+                success = true,
+                message = "Evaluation form deleted successfully"
+            };
+        }
+
         public async Task<object> SubmitSelfEvaluationAsync(int formId, int employeeId, SelfEvalSubmitDTO dto)
         {
             var form = await _db.EvaluationForms.FindAsync(formId)

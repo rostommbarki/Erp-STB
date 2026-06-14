@@ -119,6 +119,14 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(result);
         }
 
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var result = await _svc.DeleteEvaluationFormAsync(id);
+
+            return Ok(result);
+        }
+
         /// <summary>Get evaluation history for an employee</summary>
         [HttpGet("employee/{employeeId:int}")]
         public async Task<IActionResult> GetByEmployee(int employeeId)

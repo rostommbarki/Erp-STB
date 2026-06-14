@@ -107,6 +107,18 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
+        public async Task<object> GetTemplatesListAsync()
+        {
+            return await _db.EvaluationTemplates
+                .OrderBy(e => e.CreatedAt)
+                .ThenBy(e => e.Name)
+                .Select(e => new {
+                    e.Id,
+                    e.Name
+                })
+                .ToListAsync();
+        }
+
         public async Task<object> UpdateTemplateAsync(int templateId, EvaluationTemplateUpdateDTO dto)
         {
             var template = await _db.EvaluationTemplates
@@ -166,14 +178,20 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
-        public async Task<EvaluationFormResponseDTO> CreateEvaluationFormAsync(EvaluationFormCreateDTO dto)
+
+        /*_________________________
+        
+        Evaluation Forms Methods
+        ___________________________*/
+        public async Task<object> CreateEvaluationFormAsync(EvaluationFormCreateDTO dto)
         {
             var alreadyExists = await _db.EvaluationForms.AnyAsync(
                 f => f.EmployeeId == dto.EmployeeId 
-                && f.EvaluationYear == dto.EvaluationYear);
+                && f.EvaluationYear == dto.EvaluationYear
+            );
 
             if (alreadyExists)
-                throw new InvalidOperationException($"Evaluation form for employee {dto.EmployeeId} for year {dto.EvaluationYear} already exists.");
+                throw new InvalidOperationException($"Evaluation form of this employee for year {dto.EvaluationYear} already exists.");
 
             var form = new EvaluationForm
             {
@@ -190,7 +208,15 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             await _db.SaveChangesAsync();
             
             // success response
-            return await MapFormToResponseAsync(form.Id);
+            return new
+            {
+                success = true,
+                message = "Evaluation form created successfully",
+                data = new
+                {
+                    form.Id
+                }
+            };
         }
 
         public async Task<EvaluationFormResponseDTO> GetEvaluationFormByIdAsync(int id) 

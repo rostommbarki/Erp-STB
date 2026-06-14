@@ -53,6 +53,14 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(result);
         }
 
+        [HttpGet("templates/select")]
+        public async Task<IActionResult> GetTemplateList()
+        {
+            var result = await _svc.GetTemplatesListAsync();
+
+            return Ok(result);
+        }
+
         [HttpPut("templates/{templateId:int}")]
         public async Task<IActionResult> UpdateTemplate(int templateId, [FromBody] EvaluationTemplateUpdateDTO dto)
         {
@@ -70,12 +78,18 @@ namespace ERP_Platform_API.API.Controllers.HR
         }
 
 
+
+        /*_________________________
+        
+        Evaluation Forms Endpoints
+        ___________________________*/
         /// <summary>Create an evaluation form for an employee (for the current year)</summary>
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] EvaluationFormCreateDTO dto)
         {
             var result = await _svc.CreateEvaluationFormAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+
+            return Created("", result);
         }
 
         /// <summary>Get evaluation form by ID</summary>

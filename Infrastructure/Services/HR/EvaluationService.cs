@@ -423,18 +423,6 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
 
         // Helpers
-        private async Task<EvaluationFormResponseDTO> MapFormToResponseAsync(int id)
-        {
-            var form = await _db.EvaluationForms
-                .Include(f => f.Template)
-                .Include(f => f.Employee)
-                    .ThenInclude(e => e.User)
-                .FirstOrDefaultAsync(f => f.Id == id)
-                ?? throw new KeyNotFoundException("Evaluation form not found.");
-                
-            return MapFormToDTO(form);
-        }
-
         private static EvaluationFormResponseDTO MapFormToDTO(EvaluationForm f) => new()
         {
             Id = f.Id,

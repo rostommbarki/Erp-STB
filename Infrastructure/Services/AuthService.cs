@@ -102,6 +102,7 @@ namespace ERP_Platform_API.Infrastructure.Services
             // Find user by email — always load Role for token claims
             var user = await _db.Users
                 .Include(u => u.Role)
+                .Include(u => u.Employee)
                 .FirstOrDefaultAsync(u => u.Email == dto.Email.ToLower())
                     ?? throw new KeyNotFoundException("User doesn't exists");
 
@@ -207,6 +208,7 @@ namespace ERP_Platform_API.Infrastructure.Services
             var user = await _db.Users
                 .AsNoTracking()
                 .Include(u => u.Role)
+                .Include(u => u.Employee)
                 .FirstOrDefaultAsync(u => u.Id == int.Parse(userIdClaim));
 
             if (user is null)
@@ -225,7 +227,8 @@ namespace ERP_Platform_API.Infrastructure.Services
                     Id = user.Role.Id,
                     Name = user.Role.Name
                 },
-                user.IsApproved
+                user.IsApproved,
+                EmployeeId = user.Employee?.Id
             };
         }
 

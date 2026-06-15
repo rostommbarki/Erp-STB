@@ -270,7 +270,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 .Include(f => f.Template)
                 .Include(f => f.Employee)
                     .ThenInclude(e => e.User)
-                .Where(f => f.EmployeeId == employeeId)
+                .Where(f => f.EmployeeId == employeeId || f.EvaluatorId == employeeId)
                 .OrderByDescending(f => f.EvaluationYear)
                 .ToListAsync();
 

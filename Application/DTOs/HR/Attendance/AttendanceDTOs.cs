@@ -3,14 +3,14 @@ namespace ERP_Platform_API.Application.DTOs.HR.Attendance
     public class ClockInDTO
     {
         public DateOnly Date { get; set; }
-        public TimeOnly ClockIn { get; set; }
+        // public TimeOnly ClockIn { get; set; }
         public string? Notes { get; set; }
     }
 
     public class ClockOutDTO
     {
         public DateOnly Date { get; set; }
-        public TimeOnly ClockOut { get; set; }
+        // public TimeOnly ClockOut { get; set; }
     }
 
     public class AttendanceRecordResponseDTO

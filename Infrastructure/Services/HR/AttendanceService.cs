@@ -16,22 +16,25 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
         public async Task<AttendanceRecordResponseDTO> ClockInAsync(int EmployeeId, ClockInDTO dto)
         {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            if (dto.Date != today)
+                throw new InvalidOperationException("You can only clock in for the current date");
+
             var existing = await _db.AttendanceRecords
-                .FirstOrDefaultAsync(a => a.EmployeeId == EmployeeId 
-                            && a.Date == dto.Date);
+                .FirstOrDefaultAsync(a => a.EmployeeId == EmployeeId && a.Date == dto.Date);
 
             if (existing != null)
-                throw new InvalidOperationException($"Employee {EmployeeId} already has a clock-in for {dto.Date}.");
+                throw new InvalidOperationException($"Employee already has a clock-in for {dto.Date}.");
 
-            var lateMinutes = 0;
-            if (dto.ClockIn > ShiftStart)
-                lateMinutes = (int)(dto.ClockIn - ShiftStart).TotalMinutes;
+            // Use server time, ignore dto.ClockIn
+            var now = TimeOnly.FromDateTime(DateTime.Now);
+            var lateMinutes = now > ShiftStart ? (int)(now - ShiftStart).TotalMinutes : 0;
 
             var record = new AttendanceRecord
             {
                 EmployeeId = EmployeeId,
                 Date = dto.Date,
-                ClockIn = dto.ClockIn,
+                ClockIn = now, // server time
                 LateMinutes = lateMinutes,
                 Notes = dto.Notes,
                 CreatedAt = DateTime.UtcNow,
@@ -46,30 +49,39 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
         public async Task<AttendanceRecordResponseDTO> ClockOutAsync(int EmployeeId, ClockOutDTO dto)
         {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+
+            if (dto.Date != today)
+                throw new InvalidOperationException("You can only clock out for the current date");
+
             var record = await _db.AttendanceRecords
-                .FirstOrDefaultAsync(a => a.EmployeeId == EmployeeId 
-                        && a.Date == dto.Date)
-                ?? throw new KeyNotFoundException($"No clock-in found for employee {EmployeeId} on {dto.Date}.");
+                .FirstOrDefaultAsync(a => a.EmployeeId == EmployeeId && a.Date == dto.Date)
+                    ?? throw new KeyNotFoundException($"No clock-in found for employee on {dto.Date}.");
 
             if (record.ClockOut.HasValue)
                 throw new InvalidOperationException("Employee already clocked out today.");
 
-            record.ClockOut = dto.ClockOut;
+            // Use server time, ignore dto.ClockOut
+            var now = TimeOnly.FromDateTime(DateTime.Now);
+            record.ClockOut = now;
 
-            // Calculate overtime
-            if (dto.ClockOut > ShiftEnd)
-                record.OvertimeMinutes = (int)(dto.ClockOut - ShiftEnd).TotalMinutes;
+            // Calculate overtime (if applicable)
+            if (now > ShiftEnd)
+                record.OvertimeMinutes = (int)(now - ShiftEnd).TotalMinutes;
 
             await _db.SaveChangesAsync();
+
             return await MapAsync(record.Id);
         }
 
         public async Task<AttendanceRecordResponseDTO?> GetTodayRecordAsync(int employeeId)
         {
             var today = DateOnly.FromDateTime(DateTime.Today);
+
             var record = await _db.AttendanceRecords
                 .Include(a => a.Employee)
                 .FirstOrDefaultAsync(a => a.EmployeeId == employeeId && a.Date == today);
+
             return record == null ? null : await MapAsync(record.Id);
         }
 

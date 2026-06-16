@@ -28,6 +28,7 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(result);
         }
 
+
         /// <summary>Record employee clock-out (calculates overtime automatically)</summary>
         [HttpPost("clock-out")]
         public async Task<IActionResult> ClockOut([FromBody] ClockOutDTO dto)
@@ -38,6 +39,7 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(result);
         }
 
+
         /// <summary>Get today's attendance record for an employee</summary>
         [HttpGet("today/{employeeId:int}")]
         public async Task<IActionResult> GetTodayRecord(int employeeId)
@@ -46,15 +48,29 @@ namespace ERP_Platform_API.API.Controllers.HR
             return record == null ? NotFound(new { message = "No clock-in found for today." }) : Ok(record);
         }
 
+        /// <summary>Get today's attendance record for an employee</summary>
+        [HttpGet("today/me")]
+        public async Task<IActionResult> GetMyTodayRecord()
+        {
+            var employeeId = await GetEmployeeIdAsync();
+
+            var record = await _svc.GetTodayRecordAsync(employeeId);
+            
+            return record == null ? NotFound(new { message = "No clock-in found for today." }) : Ok(record);
+        }
+
+
         /// <summary>Get monthly attendance report for an employee</summary>
         [HttpGet("report/{employeeId:int}/{year:int}/{month:int}")]
         public async Task<IActionResult> GetMonthlyReport(int employeeId, int year, int month)
             => Ok(await _svc.GetMonthlyReportAsync(employeeId, year, month));
 
+
         /// <summary>Get monthly attendance report for an entire department</summary>
         [HttpGet("report/department/{departmentId:int}/{year:int}/{month:int}")]
         public async Task<IActionResult> GetDepartmentReport(int departmentId, int year, int month)
             => Ok(await _svc.GetDepartmentReportAsync(departmentId, year, month));
+
 
         /// <summary>Get attendance records for an employee within a date range</summary>
         [HttpGet("{employeeId:int}")]

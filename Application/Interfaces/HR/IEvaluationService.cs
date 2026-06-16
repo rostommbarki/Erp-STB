@@ -15,7 +15,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
 
         // Forms
         Task<object> CreateEvaluationFormAsync(EvaluationFormCreateDTO dto);
-        Task<EvaluationFormResponseDTO> GetEvaluationFormByIdAsync(int id);
+        Task<object> GetEvaluationFormByIdAsync(int id);
         Task<IEnumerable<EvaluationFormResponseDTO>> GetEvaluationsByEmployeeAsync(int employeeId);
         Task<PagedResult<EvaluationFormResponseDTO>> GetAllEvaluationsAsync(EvaluationFilterDTO filter);
         Task<object> DeleteEvaluationFormAsync(int id);
@@ -24,5 +24,8 @@ namespace ERP_Platform_API.Application.Interfaces.HR
         Task<object> SubmitSelfEvaluationAsync(int formId, int employeeId, SelfEvalSubmitDTO dto);
         Task<object> SubmitManagerEvaluationAsync(int formId, int managerId, ManagerEvalSubmitDTO dto);
         Task<object> ValidateByHRAsync(int formId, int hrId, HRValidationDTO dto);
+
+        Task<object> UpdateSelfEvaluationAsync(int evaluationFormId, int employeeId, UpdateSelfEvaluationDto dto);
+        Task<object> UpdateManagerEvaluationAsync(int evaluationFormId, int evaluatorId, UpdateManagerEvaluationDto dto);
     }
 }

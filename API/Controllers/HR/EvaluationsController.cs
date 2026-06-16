@@ -167,6 +167,26 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(result);
         }
 
+        // Update the Self-evaluation form
+        [HttpPut("{formId:int}/self-eval/edit")]
+        public async Task<IActionResult> UpdateSelfEvaluation(int formId, [FromBody] UpdateSelfEvaluationDto dto)
+        {
+            var employeeId = await GetActorId();
+            var result = await _svc.UpdateSelfEvaluationAsync(formId, employeeId, dto);
+
+            return Ok(result);
+        }
+
+        // Update the Manager evaluation form
+        [HttpPut("{formId:int}/manager-eval/edit")]
+        public async Task<IActionResult> UpdateManagerEvaluation(int formId, [FromBody] UpdateManagerEvaluationDto dto)
+        {
+            var managerId = await GetActorId();
+            var result = await _svc.UpdateManagerEvaluationAsync(formId, managerId, dto);
+
+            return Ok(result);
+        }
+
         private async Task<int> GetActorId()
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;

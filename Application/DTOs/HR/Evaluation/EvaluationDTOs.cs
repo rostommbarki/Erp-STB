@@ -53,6 +53,11 @@ namespace ERP_Platform_API.Application.DTOs.HR.Evaluation
         public List<EvaluationCriterionDTO> Criteria { get; set; } = new();
     }
 
+
+    /*____________________
+
+        EVALUATION FORMS
+      _____________________ */
     public class SelfEvalSubmitDTO
     {
         public required List<EvaluationScoreDTO> Scores { get; set; }
@@ -75,6 +80,18 @@ namespace ERP_Platform_API.Application.DTOs.HR.Evaluation
     {
         public required string CriterionName { get; set; }
         public decimal Score { get; set; }  // 0–100
+    }
+
+    public class UpdateSelfEvaluationDto
+    {
+        public required List<EvaluationScoreDTO> Scores { get; set; }
+        public string? Comments { get; set; }
+    }
+
+    public class UpdateManagerEvaluationDto
+    {
+        public required List<EvaluationScoreDTO> Scores { get; set; }
+        public string? Comments { get; set; }
     }
 
     public class EvaluationFormResponseDTO

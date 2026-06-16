@@ -219,7 +219,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
-        public async Task<EvaluationFormResponseDTO> GetEvaluationFormByIdAsync(int id)
+        public async Task<object> GetEvaluationFormByIdAsync(int id)
         {
             var form = await _db.EvaluationForms
                 .Include(f => f.Employee)
@@ -235,30 +235,50 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                     ?? new List<EvaluationCriterionDTO>()
                 : new List<EvaluationCriterionDTO>();
 
-            return new EvaluationFormResponseDTO
+            var selfEvalDetails = form.SelfEvalDetailJson is { Length: > 0 } selfJson
+                ? JsonSerializer.Deserialize<List<EvaluationScoreDTO>>(selfJson)
+                    ?? new List<EvaluationScoreDTO>()
+                : new List<EvaluationScoreDTO>();
+
+            var managerEvalDetails = form.ManagerEvalDetailJson is { Length: > 0 } managerJson
+                ? JsonSerializer.Deserialize<List<EvaluationScoreDTO>>(managerJson)
+                    ?? new List<EvaluationScoreDTO>()
+                : new List<EvaluationScoreDTO>();
+
+            // success response
+            return new
             {
                 Id = form.Id,
                 EmployeeId = form.EmployeeId,
                 EmployeeName = form.Employee != null
                     ? $"{form.Employee.User.FirstName} {form.Employee.User.LastName}"
                     : string.Empty,
+
                 EvaluatorId = form.EvaluatorId,
                 EvaluatorName = form.Evaluator != null
                     ? $"{form.Evaluator.User.FirstName} {form.Evaluator.User.LastName}"
                     : string.Empty,
+
                 TemplateId = form.TemplateId,
                 TemplateName = form.Template?.Name ?? string.Empty,
+                
                 EvaluationYear = form.EvaluationYear,
                 CurrentStep = form.CurrentStep.ToString(),
+
                 SelfEvalScore = form.SelfEvalScore,
-                ManagerScore = form.ManagerScore,
-                HRValidatedScore = form.HRValidatedScore,
                 SelfEvalComments = form.SelfEvalComments,
-                ManagerComments = form.ManagerComments,
-                HRComments = form.HRComments,
                 SelfEvalSubmittedAt = form.SelfEvalSubmittedAt,
+                SelfEvalDetailJson = selfEvalDetails,
+
+                ManagerScore = form.ManagerScore,
+                ManagerComments = form.ManagerComments,
                 ManagerEvalSubmittedAt = form.ManagerEvalSubmittedAt,
+                ManagerEvalDetailJson = managerEvalDetails,
+
+                HRValidatedScore = form.HRValidatedScore,
+                HRComments = form.HRComments,
                 HRValidatedAt = form.HRValidatedAt,
+
                 CreatedAt = form.CreatedAt,
                 Criteria = criteria
             };
@@ -373,6 +393,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             var avgScore = dto.Scores.Count > 0 ? dto.Scores.Average(s => s.Score) : 0;
             form.ManagerScore = Math.Round(avgScore, 2);
+
             form.ManagerComments = dto.Comments;
             form.ManagerEvalDetailJson = JsonSerializer.Serialize(dto.Scores);
             form.ManagerEvalSubmittedAt = DateTime.UtcNow;
@@ -421,6 +442,85 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
+        public async Task<object> UpdateSelfEvaluationAsync(
+            int evaluationFormId,
+            int employeeId,
+            UpdateSelfEvaluationDto dto)
+        {
+            var form = await _db.EvaluationForms.FindAsync(evaluationFormId)
+                ?? throw new KeyNotFoundException("Evaluation form not found.");
+
+            // Only the employee who owns the form can update
+            if (form.EmployeeId != employeeId)
+                throw new UnauthorizedAccessException("You are not authorized to update this evaluation.");
+
+            // Only allowed while the form is in SelfEvaluation step
+            if (form.ManagerEvalSubmittedAt != null && form.ManagerEvalDetailJson != null && form.ManagerScore != null)
+                throw new InvalidOperationException("Self-evaluation can only be updated during the self-evaluation phase.");
+
+            // Apply the updates
+            var avgScore = dto.Scores.Count > 0 ? dto.Scores.Average(s => s.Score) : 0;
+            form.SelfEvalScore = Math.Round(avgScore, 2);
+
+            form.SelfEvalDetailJson = JsonSerializer.Serialize(dto.Scores);
+            form.SelfEvalComments = dto.Comments?.Trim();
+
+            form.SelfEvalSubmittedAt = DateTime.UtcNow; // mark as submitted
+
+            await _db.SaveChangesAsync();
+
+            // success response
+            return new
+            {
+              success = true,
+              message = "Evaluation updated successfully",
+              data = new
+              {
+                  form.Id
+              }  
+            };
+        }
+
+        public async Task<object> UpdateManagerEvaluationAsync(
+            int evaluationFormId,
+            int evaluatorId,
+            UpdateManagerEvaluationDto dto)
+        {
+            var form = await _db.EvaluationForms.FindAsync(evaluationFormId) 
+                ?? throw new KeyNotFoundException("Evaluation form not found.");
+
+            // Only the assigned evaluator can update
+            if (form.EvaluatorId != evaluatorId)
+                throw new UnauthorizedAccessException("You are not the assigned evaluator for this form.");
+
+            // The employee must have already submitted (step = ManagerEvaluation)
+            // and HR must not have validated yet (step < HRValidation)
+            if (form.HRValidatedAt != null && form.HRValidatedScore != null)
+                throw new InvalidOperationException(
+                    "Manager evaluation can only be updated when the form is in the Manager Evaluation phase."
+                );
+
+            var avgScore = dto.Scores.Count > 0 ? dto.Scores.Average(s => s.Score) : 0;
+            form.ManagerScore = Math.Round(avgScore, 2);
+
+            form.ManagerEvalDetailJson = JsonSerializer.Serialize(dto.Scores);
+            form.ManagerComments = dto.Comments?.Trim();
+
+            form.ManagerEvalSubmittedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync();
+
+            // success response
+            return new
+            {
+              success = true,
+              message = "Evaluation updated successfully",
+              data = new
+              {
+                  form.Id
+              }  
+            };
+        }
 
         // Helpers
         private static EvaluationFormResponseDTO MapFormToDTO(EvaluationForm f) => new()

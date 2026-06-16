@@ -1,3 +1,4 @@
+using ERP_Platform_API.Application.DTOs.Common;
 using ERP_Platform_API.Application.DTOs.HR.Attendance;
 using ERP_Platform_API.Application.Interfaces.HR;
 using ERP_Platform_API.Domain.Entities.HR;
@@ -139,15 +140,46 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
-        public async Task<IEnumerable<AttendanceRecordResponseDTO>> GetEmployeeAttendanceAsync(int employeeId, DateOnly from, DateOnly to)
+        public async Task<PagedResult<AttendanceRecordResponseDTO>> GetEmployeeAttendanceAsync(
+            int employeeId,
+            DateOnly? from,
+            DateOnly? to,
+            int pageNumber,
+            int pageSize)
         {
-            var records = await _db.AttendanceRecords
+            // Base query
+            var query = _db.AttendanceRecords
                 .Include(a => a.Employee)
-                .Where(a => a.EmployeeId == employeeId 
-                        && a.Date >= from && a.Date <= to)
+                    .ThenInclude(e => e.User)
+                .Where(a => a.EmployeeId == employeeId);
+
+            // Apply date filters only if provided
+            if (from.HasValue)
+                query = query.Where(a => a.Date >= from.Value);
+
+            if (to.HasValue)
+                query = query.Where(a => a.Date <= to.Value);
+
+            // Total count (before pagination)
+            var totalCount = await query.CountAsync();
+
+            // Pagination + ordering
+            var records = await query
                 .OrderBy(a => a.Date)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
-            return records.Select(MapRecordToDTO);
+
+            var items = records.Select(MapRecordToDTO).ToList();
+
+            // success response
+            return new PagedResult<AttendanceRecordResponseDTO>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+            };
         }
 
         // ─── Helpers ──────────────────────────────────────────────────────────────

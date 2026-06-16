@@ -72,11 +72,33 @@ namespace ERP_Platform_API.API.Controllers.HR
             => Ok(await _svc.GetDepartmentReportAsync(departmentId, year, month));
 
 
-        /// <summary>Get attendance records for an employee within a date range</summary>
+        /// <summary>Get paginated attendance records for an employee, optionally filtered by date range</summary>
         [HttpGet("{employeeId:int}")]
-        public async Task<IActionResult> GetByDateRange(int employeeId,
-            [FromQuery] DateOnly from, [FromQuery] DateOnly to)
-            => Ok(await _svc.GetEmployeeAttendanceAsync(employeeId, from, to));
+        public async Task<IActionResult> GetByDateRange(
+            int employeeId,
+            [FromQuery] DateOnly? from,
+            [FromQuery] DateOnly? to,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10)
+        {
+            var result = await _svc.GetEmployeeAttendanceAsync(employeeId, from, to, pageNumber, pageSize);
+            return Ok(result);
+        }
+
+
+        /// <summary>Get paginated attendance records for an employee, optionally filtered by date range</summary>
+        [HttpGet("me")]
+        public async Task<IActionResult> GetAuthenticatedEmployeeRecords(
+            [FromQuery] DateOnly? from,
+            [FromQuery] DateOnly? to,
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10)
+        {
+            var employeeId = await GetEmployeeIdAsync();
+            var result = await _svc.GetEmployeeAttendanceAsync(employeeId, from, to, pageNumber, pageSize);
+
+            return Ok(result);
+        }
 
         
         private async Task<int> GetEmployeeIdAsync()

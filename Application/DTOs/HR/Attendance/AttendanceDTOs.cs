@@ -48,4 +48,13 @@ namespace ERP_Platform_API.Application.DTOs.HR.Attendance
         public int Year { get; set; }
         public List<MonthlyAttendanceReportDTO> EmployeeReports { get; set; } = [];
     }
+
+    public class AgencyAttendanceReportDTO
+    {
+        public int AgencyId { get; set; }
+        public string AgencyName { get; set; } = string.Empty;
+        public int Month { get; set; }
+        public int Year { get; set; }
+        public List<MonthlyAttendanceReportDTO> EmployeeReports { get; set; } = [];
+    }
 }

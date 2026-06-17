@@ -10,6 +10,7 @@ namespace ERP_Platform_API.Application.Interfaces.HR
         Task<AttendanceRecordResponseDTO?> GetTodayRecordAsync(int employeeId);
         Task<MonthlyAttendanceReportDTO> GetMonthlyReportAsync(int employeeId, int year, int month);
         Task<DepartmentAttendanceReportDTO> GetDepartmentReportAsync(int departmentId, int year, int month);
+        Task<AgencyAttendanceReportDTO> GetAgencyReportAsync(int agencyId, int year, int month);
         Task<PagedResult<AttendanceRecordResponseDTO>> GetEmployeeAttendanceAsync(
             int employeeId,
             DateOnly? from,

@@ -123,7 +123,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         public async Task<DepartmentAttendanceReportDTO> GetDepartmentReportAsync(int departmentId, int year, int month)
         {
             var department = await _db.Departments.FindAsync(departmentId)
-                ?? throw new KeyNotFoundException($"Department {departmentId} not found.");
+                ?? throw new KeyNotFoundException($"Department not found.");
 
             var employees = await _db.Employees
                 .Where(e => e.DepartmentId == departmentId)
@@ -137,6 +137,29 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             {
                 DepartmentId = departmentId,
                 DepartmentName = department.Name,
+                Month = month,
+                Year = year,
+                EmployeeReports = reports
+            };
+        }
+
+        public async Task<AgencyAttendanceReportDTO> GetAgencyReportAsync(int agencyId, int year, int month)
+        {
+            var agency = await _db.Agencies.FindAsync(agencyId)
+                ?? throw new KeyNotFoundException($"Agency not found.");
+
+            var employees = await _db.Employees
+                .Where(e => e.AgencyId == agencyId)
+                .ToListAsync();
+
+            var reports = new List<MonthlyAttendanceReportDTO>();
+            foreach (var emp in employees)
+                reports.Add(await GetMonthlyReportAsync(emp.Id, year, month));
+
+            return new AgencyAttendanceReportDTO
+            {
+                AgencyId = agencyId,
+                AgencyName = agency.Name,
                 Month = month,
                 Year = year,
                 EmployeeReports = reports

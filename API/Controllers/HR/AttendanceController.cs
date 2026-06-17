@@ -79,6 +79,15 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(result);
         }
 
+        /// <summary>Get monthly attendance report for an entire department</summary>
+        [HttpGet("report/agency/{agencyId:int}/{year:int}/{month:int}")]
+        public async Task<IActionResult> GetAgencyReport(int agencyId, int year, int month)
+        {
+            var result = await _svc.GetAgencyReportAsync(agencyId, year, month);
+
+            return Ok(result);
+        }
+
 
         /// <summary>Get paginated attendance records for an employee, optionally filtered by date range</summary>
         [HttpGet("{employeeId:int}")]

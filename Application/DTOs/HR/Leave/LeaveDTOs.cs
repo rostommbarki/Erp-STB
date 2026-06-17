@@ -8,6 +8,15 @@ namespace ERP_Platform_API.Application.DTOs.HR.Leave
         public string? Reason { get; set; }
     }
 
+    public class UpdateLeaveRequestDTO
+    {
+        public int? LeaveTypeId { get; set; }
+        public DateOnly? StartDate { get; set; }
+        public DateOnly? EndDate { get; set; }
+        public string? Reason { get; set; }
+        public bool RemoveJustification { get; set; }
+    }
+
     public class LeaveRequestActionDTO
     {
         public string? Note { get; set; }

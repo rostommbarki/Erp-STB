@@ -177,7 +177,10 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             };
         }
 
-        //  Requests
+        /* _________________
+        
+            REQUESTS
+         _________________ */
         public async Task<object> SubmitLeaveRequestAsync(int employeeId, LeaveRequestCreateDTO dto, IFormFile? justification)
         {
             var leaveType = await _db.LeaveTypes.FindAsync(dto.LeaveTypeId)
@@ -257,6 +260,140 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             return requests.Select(MapRequestToDTO);
         }
+
+        
+        public async Task<object> UpdateLeaveRequestAsync(
+            int requestId,
+            int employeeId,
+            UpdateLeaveRequestDTO dto,
+            IFormFile? newJustification)
+        {
+            var request = await _db.LeaveRequests
+                .FindAsync(requestId)
+                ?? throw new KeyNotFoundException("Leave request not found.");
+
+            // Authorization: only the owner can update
+            if (request.EmployeeId != employeeId)
+                throw new UnauthorizedAccessException("You can only update your own requests.");
+
+            // Status check: only pending requests can be modified
+            if (request.Status != LeaveStatus.Pending)
+                throw new InvalidOperationException("Only pending requests can be updated.");
+
+            // If leave type is changed, verify it exists
+            LeaveType? leaveType = null;
+            if (dto.LeaveTypeId.HasValue && dto.LeaveTypeId != request.LeaveTypeId)
+            {
+                leaveType = await _db.LeaveTypes.FindAsync(dto.LeaveTypeId.Value)
+                    ?? throw new KeyNotFoundException("Leave type not found.");
+            }
+
+            // Capture old values for balance adjustment
+            var oldLeaveTypeId = request.LeaveTypeId;
+            var oldTotalDays = request.TotalDays;
+            var year = request.StartDate.Year; // year of the original request – adjust if start date changed
+
+            // Apply simple fields
+            if (!string.IsNullOrWhiteSpace(dto.Reason))
+                request.Reason = dto.Reason;
+
+            bool datesOrTypeChanged = false;
+
+            if (dto.StartDate.HasValue || dto.EndDate.HasValue || dto.LeaveTypeId.HasValue)
+            {
+                var newStart = dto.StartDate ?? request.StartDate;
+                var newEnd = dto.EndDate ?? request.EndDate;
+
+                if (newStart > newEnd)
+                    throw new InvalidOperationException("Start date must be before or equal to end date.");
+
+                var newTotalDays = CalculateWorkingDays(newStart, newEnd);
+                if (newTotalDays <= 0)
+                    throw new InvalidOperationException("Leave period must include at least one working day.");
+
+                var newLeaveTypeId = dto.LeaveTypeId ?? request.LeaveTypeId;
+
+                // Check balance for the new configuration
+                // (use the year of the new start date for balance lookup)
+                var balance = await GetOrCreateBalanceAsync(employeeId, newLeaveTypeId, newStart.Year);
+
+                // Temporarily remove old pending days to avoid double counting
+                // (if the balance year changed, the old pending days might be in a different year record)
+                // We'll release old pending days from the original balance record first.
+                var oldBalance = await GetOrCreateBalanceAsync(employeeId, oldLeaveTypeId, year);
+                oldBalance.PendingDays -= oldTotalDays;
+
+                // Now check if new balance has enough remaining days
+                if (balance.RemainingDays + oldTotalDays < newTotalDays)
+                {
+                    // Actually, we've already released old pending from old balance.
+                    // The new balance's RemainingDays is total days - used days - pending days (including possibly other requests). So we need to check if new balance.RemainingDays >= newTotalDays.
+                    if (balance.RemainingDays < newTotalDays)
+                        throw new InvalidOperationException($"Insufficient leave balance. Available: {balance.RemainingDays} days, requested: {newTotalDays} days.");
+                }
+
+                // apply changes
+                request.StartDate = newStart;
+                request.EndDate = newEnd;
+                request.TotalDays = newTotalDays;
+                request.LeaveTypeId = newLeaveTypeId;
+
+                // Reserve the new pending days on the new balance
+                balance.PendingDays += newTotalDays;
+
+                datesOrTypeChanged = true;
+            }
+
+            // Handle justification file
+            if (newJustification != null)
+            {
+                // A new file is uploaded → delete old one and save the new one
+                if (!string.IsNullOrEmpty(request.JustificationFilePath))
+                {
+                    var oldPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", request.JustificationFilePath.TrimStart('/'));
+                    if (File.Exists(oldPath))
+                        File.Delete(oldPath);
+                }
+
+                var dir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "justifications");
+                Directory.CreateDirectory(dir);
+
+                var fileName = $"justif_{employeeId}_{DateTime.UtcNow:yyyyMMddHHmmss}{Path.GetExtension(newJustification.FileName)}";
+                var filePath = Path.Combine(dir, fileName);
+
+                using var stream = new FileStream(filePath, FileMode.Create);
+                await newJustification.CopyToAsync(stream);
+
+                request.JustificationFilePath = $"/uploads/justifications/{fileName}";
+            }
+            else if (dto.RemoveJustification)
+            {
+                // User explicitly requested to remove the existing file
+                if (!string.IsNullOrEmpty(request.JustificationFilePath))
+                {
+                    var oldPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", request.JustificationFilePath.TrimStart('/'));
+                    if (File.Exists(oldPath))
+                        File.Delete(oldPath);
+                }
+
+                request.JustificationFilePath = null;
+            }
+
+            request.UpdatedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync();
+
+            // success response
+            return new
+            {
+                success = true,
+                message = "Leave request updated successfully",
+                data = new { 
+                    request.Id 
+                }
+            };
+        }
+
 
         public async Task<IEnumerable<LeaveRequestResponseDTO>> GetAuthenticatedUserRequestsAsync(int employeeId)
         {

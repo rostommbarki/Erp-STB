@@ -78,6 +78,15 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Created("", result);
         }
 
+        [HttpPut("{requestId:int}")]
+        public async Task<IActionResult> UpdateRequest(int requestId, [FromForm] UpdateLeaveRequestDTO dto, IFormFile? justification)
+        {
+            var employeeId = await GetEmployeeIdAsync();
+            var result = await _svc.UpdateLeaveRequestAsync(requestId, employeeId, dto, justification);
+
+            return Ok(result);
+        }
+
         // Get a specific leave request
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)

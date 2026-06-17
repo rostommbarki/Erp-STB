@@ -88,14 +88,17 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
         public async Task<MonthlyAttendanceReportDTO> GetMonthlyReportAsync(int employeeId, int year, int month)
         {
-            var employee = await _db.Employees.FindAsync(employeeId)
-                ?? throw new KeyNotFoundException($"Employee {employeeId} not found.");
+            var employee = await _db.Employees
+                .Include(e => e.User)
+                .FirstOrDefaultAsync(e => e.Id == employeeId)
+                    ?? throw new KeyNotFoundException($"Employee not found.");
 
             var records = await _db.AttendanceRecords
                 .Include(a => a.Employee)
+                    .ThenInclude(e => e.User)
                 .Where(a => a.EmployeeId == employeeId 
-                        && a.Date.Year == year 
-                        && a.Date.Month == month)
+                    && a.Date.Year == year 
+                    && a.Date.Month == month)
                 .OrderBy(a => a.Date)
                 .ToListAsync();
 
@@ -113,7 +116,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 DaysAbsent = workingDays - daysPresent,
                 TotalLateMinutes = records.Sum(r => r.LateMinutes),
                 TotalOvertimeMinutes = records.Sum(r => r.OvertimeMinutes),
-                DailyRecords = records.Select(MapRecordToDTO).ToList()
+                // DailyRecords = records.Select(MapRecordToDTO).ToList()
             };
         }
 

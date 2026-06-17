@@ -89,7 +89,9 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> ApproveByManager(int id, [FromBody] LeaveRequestActionDTO dto)
         {
             var managerId = await GetEmployeeIdAsync();
-            return Ok(await _svc.ApproveByManagerAsync(id, managerId, dto));
+            var result = await _svc.ApproveByManagerAsync(id, managerId, dto);
+
+            return Ok(result);
         }
 
         // HR approves leave request (second level — after manager approval)
@@ -97,7 +99,9 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> ApproveByHR(int id, [FromBody] LeaveRequestActionDTO dto)
         {
             var hrId = await GetEmployeeIdAsync();
-            return Ok(await _svc.ApproveByHRAsync(id, hrId, dto));
+            var result = await _svc.ApproveByHRAsync(id, hrId, dto);
+
+            return Ok(result);
         }
 
         // Reject a leave request
@@ -105,7 +109,9 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> Reject(int id, [FromBody] LeaveRequestActionDTO dto)
         {
             var actorId = await GetEmployeeIdAsync();
-            return Ok(await _svc.RejectLeaveAsync(id, actorId, dto));
+            var result = await _svc.RejectLeaveAsync(id, actorId, dto);
+
+            return Ok(result);
         }
 
         // Employee cancels their own request
@@ -113,7 +119,9 @@ namespace ERP_Platform_API.API.Controllers.HR
         public async Task<IActionResult> Cancel(int id)
         {
             var employeeId = await GetEmployeeIdAsync();
-            return Ok(await _svc.CancelLeaveAsync(id, employeeId));
+            var result = await _svc.CancelLeaveAsync(id, employeeId);
+
+            return Ok(result);
         }
 
         // ─── Balances ────────────────────────────────────────────────────────────

@@ -274,7 +274,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             return requests.Select(MapRequestToDTO);
         }
 
-        public async Task<LeaveRequestResponseDTO> ApproveByManagerAsync(int requestId, int managerId, LeaveRequestActionDTO dto)
+        public async Task<object> ApproveByManagerAsync(int requestId, int managerId, LeaveRequestActionDTO dto)
         {
             var request = await _db.LeaveRequests.FindAsync(requestId)
                 ?? throw new KeyNotFoundException("Leave request not found.");
@@ -289,10 +289,18 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             await _db.SaveChangesAsync();
 
-            return await MapRequestToResponseAsync(requestId);
+            // success response
+            return new {
+                sucess = true,
+                message = "Leave request approved successfully",
+                data = new
+                {
+                    request.Id
+                }
+            };
         }
 
-        public async Task<LeaveRequestResponseDTO> ApproveByHRAsync(int requestId, int hrId, LeaveRequestActionDTO dto)
+        public async Task<object> ApproveByHRAsync(int requestId, int hrId, LeaveRequestActionDTO dto)
         {
             var request = await _db.LeaveRequests.FindAsync(requestId)
                 ?? throw new KeyNotFoundException("Leave request not found.");
@@ -312,10 +320,18 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             await _db.SaveChangesAsync();
 
-            return await MapRequestToResponseAsync(requestId);
+            // success response
+            return new {
+                sucess = true,
+                message = "Leave request approved by HR successfully",
+                data = new
+                {
+                    request.Id
+                }
+            };
         }
 
-        public async Task<LeaveRequestResponseDTO> RejectLeaveAsync(int requestId, int actorId, LeaveRequestActionDTO dto)
+        public async Task<object> RejectLeaveAsync(int requestId, int actorId, LeaveRequestActionDTO dto)
         {
             var request = await _db.LeaveRequests.FindAsync(requestId)
                 ?? throw new KeyNotFoundException("Leave request not found.");
@@ -332,11 +348,21 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             request.Status = LeaveStatus.Rejected;
             request.HRNote ??= dto.Note;
+
             await _db.SaveChangesAsync();
-            return await MapRequestToResponseAsync(requestId);
+
+            // success response
+            return new {
+                sucess = true,
+                message = "Leave request is rejected",
+                data = new
+                {
+                    request.Id
+                }
+            };
         }
 
-        public async Task<LeaveRequestResponseDTO> CancelLeaveAsync(int requestId, int employeeId)
+        public async Task<object> CancelLeaveAsync(int requestId, int employeeId)
         {
             var request = await _db.LeaveRequests.FindAsync(requestId)
                 ?? throw new KeyNotFoundException("Leave request not found.");
@@ -354,8 +380,18 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             }
 
             request.Status = LeaveStatus.Cancelled;
+
             await _db.SaveChangesAsync();
-            return await MapRequestToResponseAsync(requestId);
+
+            // success response
+            return new {
+                sucess = true,
+                message = "Leave request is cancelled",
+                data = new
+                {
+                    request.Id
+                }
+            };
         }
 
 

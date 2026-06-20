@@ -3,9 +3,9 @@
 ### Fichier de tests complet (.http) — VS Code REST Client
 ### ============================================================
 ### UTILISATION :
-###   1. Installer l'extension "REST Client" dans VS Code
-###   2. Copier le token JWT après login dans @token ci-dessous
-###   3. Exécuter chaque requête avec "Send Request"
+###   1. Installer l'extension "REST Client" dans VS Code ou utiliser IntelliJ/Rider HTTP Client
+###   2. Exécuter l'authentification (0.1) pour récupérer le token
+###   3. Le token sera automatiquement réutilisé dans les requêtes suivantes
 ### ============================================================
 
 @base = http://localhost:5062
@@ -29,11 +29,8 @@ Content-Type: application/json
 
 ###
 
-###
-
-
 # =============================================================
-# 1. AGENCES — /api/agencies
+# 1. AGENCES & DÉPARTEMENTS
 # =============================================================
 
 ### 1.1 — Créer une agence (Tunis)
@@ -74,11 +71,7 @@ Authorization: Bearer {{token}}
 
 ###
 
-# =============================================================
-# 2. DÉPARTEMENTS — /api/departments
-# =============================================================
-
-### 2.1 — Créer département Informatique
+### 1.4 — Créer département Informatique
 # @name createDepartment
 POST {{base}}/api/departments
 Authorization: Bearer {{token}}
@@ -94,7 +87,7 @@ Content-Type: application/json
 
 ###
 
-### 2.2 — Créer département RH
+### 1.5 — Créer département RH
 POST {{base}}/api/departments
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -106,13 +99,20 @@ Content-Type: application/json
 
 ###
 
+### 1.6 — Lister les départements
+GET {{base}}/api/departments
+Authorization: Bearer {{token}}
+
+###
+
+
 # =============================================================
-# 3. EMPLOYÉS — /api/employees
+# 2. RÉFÉRENTIEL EMPLOYÉS (Route: /api/hr/employees)
 # =============================================================
 
-### 3.1 — Créer profil employé (Crée le compte ET le profil RH)
+### 2.1 — Créer un profil employé (Crée le compte ET le profil RH)
 # @name createEmployee
-POST {{base}}/api/employees
+POST {{base}}/api/hr/employees
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -123,58 +123,290 @@ Content-Type: application/json
   "lastName": "Maamouri",
   "cin": "09876543",
   "dateOfBirth": "1992-05-15",
-  "gender": 1,
+  "placeOfBirth": "Tunis",
+  "gender": "Male",
+  "nationality": "Tunisienne",
+  "maritalStatus": "Married",
   "phone": "+216 98 111 222",
   "address": "Tunis, Tunisie",
+  "city": "Tunis",
+  "postalCode": "1000",
+  "isHeadOfFamily": true,
+  "bloodType": "O+",
+  "emergencyContactName": "Monia Maamouri",
+  "emergencyContactPhone": "+216 98 999 999",
+  "emergencyContactRelation": "Conjointe",
+  "bankName": "BIAT",
+  "rib": "08123456789012345678",
+  "registrationNumber": "EMP001",
   "hireDate": "2024-01-01",
-  "contractType": 1,
+  "contractType": "CDI",
   "baseSalary": 2500.000,
   "category": "Cadre",
   "positionTitle": "Développeur Senior",
+  "grade": "A",
+  "echelon": 3,
+  "qualificationLevel": "Ingenieur",
+  "diploma": "Diplôme d'Ingénieur en Informatique",
+  "specialization": "Génie Logiciel",
+  "yearsOfExperience": 5,
+  "previousEmployer": "Ancienne Entreprise SA",
   "departmentId": {{departmentId}},
   "agencyId": {{agencyId}}
 }
 
-### RÉCUPÉRATION DE L'ID EMPLOYÉ (ID User généré)
-@newUserId = {{createEmployee.response.body.id}}
+### RÉCUPÉRATION DE L'ID EMPLOYÉ
+@employeeId = {{createEmployee.response.body.id}}
 
 ###
 
-### 3.2 — Lister tous les employés
-GET {{base}}/api/employees
+### 2.2 — Lister tous les employés (avec filtres & pagination)
+GET {{base}}/api/hr/employees?search=Yassine&pageNumber=1&pageSize=10
 Authorization: Bearer {{token}}
 
-### 3.3 — Mettre à jour un employé (Admin)
-PUT {{base}}/api/employees/1
+###
+
+### 2.3 — Mettre à jour un employé (Admin)
+PUT {{base}}/api/hr/employees/{{employeeId}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "positionTitle": "Expert Développeur",
-  "baseSalary": 4200.000,
+  "baseSalary": 3200.000,
   "category": "Expert",
   "phone": "+216 55 444 333"
 }
 
 ###
 
-### 3.4 — Organigramme interactif
-GET {{base}}/api/employees/org-chart
+### 2.4 — Organigramme interactif
+GET {{base}}/api/hr/employees/org-chart
 Authorization: Bearer {{token}}
 
 ###
 
-# =============================================================
-# 4. CONGÉS — /api/leaves
-# =============================================================
-
-### 4.1 — Initialiser les soldes de congé (Employé ID=1, Année 2025)
-POST {{base}}/api/leaves/balances/1/initialize?year=2025
+### 2.5 — Consulter l'historique des mutations et promotions
+GET {{base}}/api/hr/employees/{{employeeId}}/history
 Authorization: Bearer {{token}}
 
 ###
 
-### 4.2 — Demande de congé annuel (Employé ID=1)
+### 2.6 — Ajouter manuellement un historique de mutation
+POST {{base}}/api/hr/employees/{{employeeId}}/history
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "changeType": "Promotion",
+  "previousValue": "Développeur Senior",
+  "newValue": "Expert Développeur",
+  "effectiveDate": "2026-06-20T18:00:00Z",
+  "note": "Promotion annuelle suite évaluation 2025"
+}
+
+###
+
+# =============================================================
+# 3. GESTION DES CONTRATS (Route: /api/hr/contracts)
+# =============================================================
+
+### 3.1 — Créer un contrat pour l'employé
+# @name createContract
+POST {{base}}/api/hr/contracts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "employeeId": {{employeeId}},
+  "type": "CDI",
+  "startDate": "2024-01-01",
+  "trialPeriodMonths": 3,
+  "baseSalary": 2500.000,
+  "workSchedule": "Régime 40h/semaine",
+  "notes": "Contrat d'embauche initial"
+}
+
+### RÉCUPÉRATION DE L'ID CONTRAT
+@contractId = {{createContract.response.body.id}}
+
+###
+
+### 3.2 — Mettre à jour les informations du contrat
+PUT {{base}}/api/hr/contracts/{{contractId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "endDate": "2028-12-31",
+  "workSchedule": "Régime 48h/semaine (heures supp.)",
+  "notes": "Mise à jour suite accord bilatéral"
+}
+
+###
+
+### 3.3 — Ajouter un avenant (Amendment) au contrat
+# @name createAmendment
+POST {{base}}/api/hr/contracts/{{contractId}}/amendments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "description": "Augmentation annuelle de salaire",
+  "type": "SalaryChange",
+  "previousValue": "2500.000",
+  "newValue": "3200.000",
+  "effectiveDate": "2025-01-01"
+}
+
+### RÉCUPÉRATION DE L'ID DE L'AVENANT
+@amendmentId = {{createAmendment.response.body.id}}
+
+###
+
+### 3.4 — Lister tous les avenants d'un contrat
+GET {{base}}/api/hr/contracts/{{contractId}}/amendments
+Authorization: Bearer {{token}}
+
+###
+
+### 3.5 — Obtenir les contrats en cours d'expiration (alerte)
+GET {{base}}/api/hr/contracts/expiring?days=60
+Authorization: Bearer {{token}}
+
+###
+
+### 3.6 — Renouveler un contrat
+POST {{base}}/api/hr/contracts/{{contractId}}/renew
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "newType": "CDD",
+  "newStartDate": "2026-01-01",
+  "newEndDate": "2027-12-31",
+  "trialPeriodMonths": 0,
+  "newBaseSalary": 3500.000,
+  "workSchedule": "Régime 40h/semaine",
+  "notes": "Renouvellement en CDD de projet"
+}
+
+###
+
+# =============================================================
+# 4. STRUCTURES DE SALAIRE & COMPOSANTS (Route: /api/hr/salary-structures)
+# =============================================================
+
+### 4.1 — Créer une structure salariale
+# @name createSalaryStructure
+POST {{base}}/api/hr/salary-structures
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Grille Standard Tunisie 2026",
+  "description": "Structure avec indemnités de transport et repas",
+  "isActive": true
+}
+
+### RÉCUPÉRATION DE L'ID STRUCTURE
+@structureId = {{createSalaryStructure.response.body.id}}
+
+###
+
+### 4.2 — Ajouter un gain (Indemnité de transport)
+POST {{base}}/api/hr/salary-structures/{{structureId}}/components
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Indemnité de Transport",
+  "type": "Earning",
+  "category": "TransportAllowance",
+  "method": "FixedAmount",
+  "amount": 150.000,
+  "isTaxable": false,
+  "isSubjectToCnss": false,
+  "displayOrder": 1
+}
+
+###
+
+### 4.3 — Ajouter une prime taxable et soumise à CNSS
+POST {{base}}/api/hr/salary-structures/{{structureId}}/components
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Prime de Rendement",
+  "type": "Earning",
+  "category": "PerformanceBonus",
+  "method": "PercentOfBase",
+  "amount": 10.000,
+  "isTaxable": true,
+  "isSubjectToCnss": true,
+  "displayOrder": 2
+}
+
+###
+
+### 4.4 — Simuler le calcul de salaire brut/net
+GET {{base}}/api/hr/salary-structures/{{structureId}}/simulate?baseSalary=3000
+Authorization: Bearer {{token}}
+
+###
+
+
+# =============================================================
+# 5. RÈGLES DE PAIE (Route: /api/hr/payroll-rules)
+# =============================================================
+
+### 5.1 — Lister toutes les règles de paie actives (CNSS, IRPP...)
+GET {{base}}/api/hr/payroll-rules
+Authorization: Bearer {{token}}
+
+###
+
+### 5.2 — Obtenir les règles d'une catégorie (ex: Irpp)
+GET {{base}}/api/hr/payroll-rules/category/Irpp
+Authorization: Bearer {{token}}
+
+###
+
+### 5.3 — Modifier le taux de CNSS employé
+PUT {{base}}/api/hr/payroll-rules/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Taux CNSS Salarié standard",
+  "value": 0.0918,
+  "ceiling": 6000.000,
+  "isActive": true
+}
+
+###
+
+
+# =============================================================
+# 6. GESTION DES CONGÉS (Route: /api/leaves)
+# =============================================================
+
+### 6.1 — Initialiser le solde de congé pour l'année 2026
+POST {{base}}/api/leaves/balances/{{employeeId}}/initialize?year=2026
+Authorization: Bearer {{token}}
+
+###
+
+### 6.2 — Consulter le solde de congé de l'employé
+GET {{base}}/api/leaves/balances/{{employeeId}}?year=2026
+Authorization: Bearer {{token}}
+
+###
+
+### 6.3 — Créer une demande de congé (Multipart / Form-Data)
+# Note: Remplacez l'ID par un ID de type de congé existant (ex: 1 pour annuel)
+# @name createLeaveRequest
 POST {{base}}/api/leaves
 Authorization: Bearer {{token}}
 Content-Type: multipart/form-data; boundary=boundary
@@ -186,172 +418,261 @@ Content-Disposition: form-data; name="leaveTypeId"
 --boundary
 Content-Disposition: form-data; name="startDate"
 
-2025-08-01
+2026-08-01
 --boundary
 Content-Disposition: form-data; name="endDate"
 
-2025-08-15
+2026-08-15
 --boundary
 Content-Disposition: form-data; name="reason"
 
-Congés d'été
+Vacances d'été en famille
 --boundary--
 
-### (Alternative Multipart pour justificatif)
-# POST {{base}}/api/leaves
-# Authorization: Bearer {{token}}
-# Content-Type: multipart/form-data; boundary=boundary
-#
-# --boundary
-# Content-Disposition: form-data; name="leaveTypeId"
-# 1
-# --boundary
-# Content-Disposition: form-data; name="startDate"
-# 2025-08-01
-# --boundary
-# Content-Disposition: form-data; name="endDate"
-# 2025-08-15
-# --boundary
-# Content-Disposition: form-data; name="justification"; filename="certif.pdf"
-# Content-Type: application/pdf
-#
-# < ./certif.pdf
-# --boundary--
+### RÉCUPÉRATION DE L'ID DEMANDE
+@leaveRequestId = {{createLeaveRequest.response.body.id}}
 
 ###
 
-### 4.3 — Liste des demandes (RH)
-GET {{base}}/api/leaves
-Authorization: Bearer {{token}}
-
-###
-
-### 4.4 — Approbation Manager
-POST {{base}}/api/leaves/1/approve-manager
+### 6.4 — Valider le congé par le Manager (Niveau 1)
+POST {{base}}/api/leaves/{{leaveRequestId}}/approve-manager
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "note": "Approuvé par le manager"
+  "note": "Avis favorable, l'équipe assure la continuité"
 }
 
 ###
 
+### 6.5 — Valider le congé par les RH (Niveau 2)
+POST {{base}}/api/leaves/{{leaveRequestId}}/approve-hr
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "note": "Validation finale RH pour crédit annuel"
+}
+
+###
+
+### 6.6 — Consulter le calendrier des absences d'un département
+GET {{base}}/api/leaves/calendar/{{departmentId}}?month=8&year=2026
+Authorization: Bearer {{token}}
+
+###
+
+
 # =============================================================
-# 5. PRÉSENCES — /api/attendance
+# 7. SUIVI DES PRÉSENCES (Route: /api/attendance)
 # =============================================================
 
-### 5.1 — Pointer Entrée
+### 7.1 — Pointer Entrée (Clock-In)
+# Note: Le système identifie l'employé à partir du token JWT
 POST {{base}}/api/attendance/clock-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "employeeId": 1,
-  "date": "2025-01-19",
-  "clockIn": "08:30:00",
-  "notes": "Arrivée à l'heure"
+  "date": "2026-06-20",
+  "notes": "Travail à distance / Bureau Tunis"
 }
 
 ###
 
-### 5.2 — Pointer Sortie
+### 7.2 — Pointer Sortie (Clock-Out)
+# Note: Calcule automatiquement les heures de retard ou de travail supplémentaire
 POST {{base}}/api/attendance/clock-out
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "employeeId": 1,
-  "date": "2025-01-19",
-  "clockOut": "17:30:00"
+  "date": "2026-06-20"
 }
 
 ###
 
+### 7.3 — Consulter sa fiche de présence aujourd'hui
+GET {{base}}/api/attendance/today/me
+Authorization: Bearer {{token}}
+
+###
+
+### 7.4 — Générer le rapport mensuel de présence du département
+GET {{base}}/api/attendance/report/department/{{departmentId}}/2026/6
+Authorization: Bearer {{token}}
+
+###
+
+
 # =============================================================
-# 6. PAIE — /api/payroll
+# 8. PROCESSUS DE PAIE & BULLETINS (Route: /api/payroll)
 # =============================================================
 
-### 6.1 — Générer bulletin de paie
+### 8.1 — Générer le bulletin de paie du mois pour l'employé
+# Note: Calcule le salaire brut, CNSS, IRPP et le salaire net d'après les règles tunisiennes
+# @name generatePayslip
 POST {{base}}/api/payroll/generate
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "employeeId": 1,
-  "month": 1,
-  "year": 2025
+  "employeeId": {{employeeId}},
+  "month": 6,
+  "year": 2026
 }
+
+### RÉCUPÉRATION DE L'ID BULLETIN
+@payslipId = {{generatePayslip.response.body.id}}
 
 ###
 
-### 6.2 — Télécharger PDF du bulletin (ID=1)
-GET {{base}}/api/payroll/1/pdf
+### 8.2 — Récupérer le bulletin de paie généré par ID
+GET {{base}}/api/payroll/{{payslipId}}
 Authorization: Bearer {{token}}
 
 ###
 
+### 8.3 — Récupérer le résumé de paie mensuel de toute l'entreprise (Vue RH)
+GET {{base}}/api/payroll/summary/2026/6
+Authorization: Bearer {{token}}
+
+###
+
+### 8.4 — Télécharger le bulletin de paie au format PDF
+GET {{base}}/api/payroll/{{payslipId}}/pdf
+Authorization: Bearer {{token}}
+
+###
+
+
 # =============================================================
-# 7. ÉVALUATIONS — /api/evaluations
+# 9. ÉVALUATIONS DE PERFORMANCE (Route: /api/evaluations)
 # =============================================================
 
-### 7.1 — Créer Modèle d'Évaluation
+### 9.1 — Créer un modèle de formulaire d'évaluation configurable
+# @name createTemplateEval
 POST {{base}}/api/evaluations/templates
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Annuelle 2025",
-  "year": 2025,
+  "name": "Évaluation Annuelle Expert 2026",
+  "year": 2026,
   "criteria": [
-    { "name": "Productivité", "weight": 50 },
-    { "name": "Soft Skills", "weight": 50 }
+    { "name": "Qualité du code & Architecture", "weight": 40 },
+    { "name": "Productivité & Livraison", "weight": 30 },
+    { "name": "Soft Skills & Mentorat", "weight": 30 }
   ]
 }
 
+### RÉCUPÉRATION DE L'ID MODÈLE ÉVAL
+@templateEvalId = {{createTemplateEval.response.body.id}}
+
 ###
 
-### 7.2 — Créer Formulaire (pour Yassine ID=1)
+### 9.2 — Créer un formulaire d'évaluation pour Yassine
+# @name createEvalForm
 POST {{base}}/api/evaluations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "templateId": 1,
-  "employeeId": 1,
-  "evaluatorId": 999,
-  "evaluationYear": 2025
+  "templateId": {{templateEvalId}},
+  "employeeId": {{employeeId}},
+  "evaluatorId": {{employeeId}},
+  "evaluationYear": 2026
+}
+
+### RÉCUPÉRATION DE L'ID FORMULAIRE ÉVAL
+@evalFormId = {{createEvalForm.response.body.id}}
+
+###
+
+### 9.3 — Soumettre l'auto-évaluation par l'employé (Étape 1)
+POST {{base}}/api/evaluations/{{evalFormId}}/self-eval
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "comments": "J'ai atteint tous mes objectifs techniques et mentoré deux juniors cette année.",
+  "criteriaFeedbacks": [
+    { "criteriaName": "Qualité du code & Architecture", "selfScore": 4.5, "selfComments": "Code propre et architecture respectée." },
+    { "criteriaName": "Productivité & Livraison", "selfScore": 4.0, "selfComments": "Livraisons toujours dans les temps." },
+    { "criteriaName": "Soft Skills & Mentorat", "selfScore": 5.0, "selfComments": "Très bonne communication." }
+  ]
 }
 
 ###
 
-# =============================================================
-# 8. SELF-SERVICE — /api/self-service
-# =============================================================
-# (Note: Le @token doit être celui de l'employé Yassine)
+### 9.4 — Soumettre l'évaluation par le manager (Étape 2)
+POST {{base}}/api/evaluations/{{evalFormId}}/manager-eval
+Authorization: Bearer {{token}}
+Content-Type: application/json
 
-### 8.1 — Voir mon profil
+{
+  "comments": "Excellent travail de Yassine, moteur pour son équipe.",
+  "criteriaFeedbacks": [
+    { "criteriaName": "Qualité du code & Architecture", "managerScore": 4.5, "managerComments": "Très rigoureux." },
+    { "criteriaName": "Productivité & Livraison", "managerScore": 4.0, "managerComments": "Rien à redire." },
+    { "criteriaName": "Soft Skills & Mentorat", "managerScore": 4.5, "managerComments": "Actif dans le partage de connaissances." }
+  ]
+}
+
+###
+
+### 9.5 — Validation finale par le DRH avec note globale (Étape 3)
+POST {{base}}/api/evaluations/{{evalFormId}}/hr-validate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "finalScore": 4.4,
+  "hrComments": "Validé par le comité RH. Promotion à planifier."
+}
+
+###
+
+
+# =============================================================
+# 10. PORTAIL SELF-SERVICE (Route: /api/self-service)
+# =============================================================
+
+### 10.1 — Consulter mon profil personnel
 GET {{base}}/api/self-service/profile
 Authorization: Bearer {{token}}
 
-### 8.2 — Mettre à jour mes infos (Self-Service)
+###
+
+### 10.2 — Mettre à jour mes informations personnelles (Self-Service)
 PUT {{base}}/api/self-service/profile
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "phone": "+216 99 888 777",
-  "address": "Ma nouvelle adresse, Sfax"
+  "address": "Nouvelle adresse en Tunisie, Sfax",
+  "city": "Sfax",
+  "postalCode": "3000",
+  "rib": "08123456789012345600"
 }
 
 ###
 
-### 8.3 — Voir mes soldes
-GET {{base}}/api/self-service/leave-balances
+### 10.3 — Consulter mes soldes de congés
+GET {{base}}/api/self-service/leave-balances?year=2026
 Authorization: Bearer {{token}}
 
 ###
 
-### 8.4 — Voir mes bulletins de paie
+### 10.4 — Consulter l'historique de mes demandes de congés
+GET {{base}}/api/self-service/leave-requests
+Authorization: Bearer {{token}}
+
+###
+
+### 10.5 — Consulter la liste de mes bulletins de paie
 GET {{base}}/api/self-service/payslips
 Authorization: Bearer {{token}}
+
+###

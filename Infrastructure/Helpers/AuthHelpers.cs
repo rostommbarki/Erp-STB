@@ -1,4 +1,4 @@
-﻿using ERP_Platform_API.Application.DTOs.Auth;
+using ERP_Platform_API.Application.DTOs.Auth;
 using ERP_Platform_API.Domain.Entities;
 using ERP_Platform_API.Infrastructure.Data;
 using ERP_Platform_API.Services.Interfaces;
@@ -53,10 +53,12 @@ namespace ERP_Platform_API.Infrastructure.Helpers
         }
 
         // Function to Build Response Ojbect for Auth Methods
-        public static AuthResponseDTO BuildAuthResponse(User user, string? message = null)
+        public static AuthResponseDTO BuildAuthResponse(User user, string? accessToken = null, string? refreshToken = null, string? message = null)
         {
             return new AuthResponseDTO
             {
+                AccessToken = accessToken ?? string.Empty,
+                RefreshToken = refreshToken ?? string.Empty,
                 User = new UserDTO
                 {
                     Id = user.Id,

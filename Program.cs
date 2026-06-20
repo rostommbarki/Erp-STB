@@ -85,6 +85,8 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 
 // HR Module Services
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+builder.Services.AddScoped<IContractService, ContractService>();
+builder.Services.AddScoped<ISalaryStructureService, SalaryStructureService>();
 builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 builder.Services.AddScoped<IAgencyService, AgencyService>();
 builder.Services.AddScoped<ILeaveService, LeaveService>();
@@ -92,6 +94,7 @@ builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<ICnssCalculator, CnssCalculator>();
 builder.Services.AddScoped<IIrppCalculator, IrppCalculator>();
 builder.Services.AddScoped<IFamilyDeductionCalculator, FamilyDeductionCalculator>();
+builder.Services.AddScoped<IPayrollRuleService, PayrollRuleService>();
 builder.Services.AddScoped<IPayrollService, PayrollService>();
 builder.Services.AddScoped<IEvaluationService, EvaluationService>();
 builder.Services.AddScoped<IEmployeeChildService, EmployeeChildService>();

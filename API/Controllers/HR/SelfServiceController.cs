@@ -75,7 +75,7 @@ namespace ERP_Platform_API.API.Controllers.HR
             return Ok(await _empSvc.GetByIdAsync(id));
         }
 
-        /// <summary>Update my personal info (phone, address only)</summary>
+        /// <summary>Update my personal info (limited fields)</summary>
         [HttpPut("profile")]
         public async Task<IActionResult> UpdateProfile([FromBody] EmployeePersonalUpdateDTO dto)
         {
@@ -83,7 +83,16 @@ namespace ERP_Platform_API.API.Controllers.HR
             var updateDto = new EmployeeUpdateDTO
             {
                 Phone = dto.Phone,
-                Address = dto.Address
+                SecondPhone = dto.SecondPhone,
+                PersonalEmail = dto.PersonalEmail,
+                Address = dto.Address,
+                City = dto.City,
+                PostalCode = dto.PostalCode,
+                EmergencyContactName = dto.EmergencyContactName,
+                EmergencyContactPhone = dto.EmergencyContactPhone,
+                EmergencyContactRelation = dto.EmergencyContactRelation,
+                BankName = dto.BankName,
+                RIB = dto.RIB
             };
             return Ok(await _empSvc.UpdateEmployeeAsync(id, updateDto));
         }

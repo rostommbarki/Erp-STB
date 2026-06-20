@@ -1,4 +1,5 @@
 using ERP_Platform_API.Application.Enums;
+using ERP_Platform_API.Application.Enums.HR;
 using ERP_Platform_API.Domain.Entities;
 using ERP_Platform_API.Domain.Entities.Finance;
 using ERP_Platform_API.Domain.Entities.HR;
@@ -22,6 +23,10 @@ namespace ERP_Platform_API.Infrastructure.Data
 
         // ─── HR Module DbSets ─────────────────────────────────────────────────────
         public DbSet<Employee> Employees { get; set; }
+        public DbSet<Contract> Contracts { get; set; }
+        public DbSet<ContractAmendment> ContractAmendments { get; set; }
+        public DbSet<SalaryStructure> SalaryStructures { get; set; }
+        public DbSet<SalaryComponent> SalaryComponents { get; set; }
         public DbSet<Department> Departments { get; set; }
         public DbSet<Agency> Agencies { get; set; }
         public DbSet<EmployeeHistory> EmployeeHistories { get; set; }
@@ -34,6 +39,7 @@ namespace ERP_Platform_API.Infrastructure.Data
         public DbSet<EvaluationForm> EvaluationForms { get; set; }
         public DbSet<CNSS> CNSS { get; set; }
         public DbSet<Child> Child { get; set; }
+        public DbSet<PayrollRule> PayrollRules { get; set; }
 
         /* --------- Finance --------- */
         public DbSet<AccountPlan> AccountPlans { get; set; }
@@ -120,20 +126,6 @@ namespace ERP_Platform_API.Infrastructure.Data
                     })
             );
 
-            // Seed default Admin User
-            modelBuilder.Entity<User>().HasData(new User
-            {
-                Id = 10,
-                FirstName = "Admin",
-                LastName = "SuperAdmin",
-                Email = "admin@erp.com",
-                Password = "$2a$11$KkVf2mXk2Mv.8E.IfK54b.xW3P26E/iCqU7lOItF8bI7Wn1Bq23Gq",
-                RoleId = (int)UserRole.Admin,
-                IsApproved = true,
-                EmailVerifiedAt = seedDate,
-                CreatedAt = seedDate,
-                UpdatedAt = seedDate
-            });
 
             // HR Module Configurations
             modelBuilder.Entity<Employee>()
@@ -282,6 +274,30 @@ namespace ERP_Platform_API.Infrastructure.Data
             {
                 modelBuilder.Entity<Payslip>().Property(prop).HasPrecision(18, 3);
             }
+
+            foreach (var prop in new[] { nameof(PayrollRule.Value), nameof(PayrollRule.MinThreshold), 
+                nameof(PayrollRule.MaxThreshold), nameof(PayrollRule.Ceiling) })
+            {
+                modelBuilder.Entity<PayrollRule>().Property(prop).HasPrecision(18, 4);
+            }
+
+            var ruleSeedDate = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            modelBuilder.Entity<PayrollRule>().HasData(
+                new PayrollRule { Id = 1, Code = "CNSS_EMPLOYEE", Name = "CNSS Part Salariale", Category = PayrollRuleCategory.CnssEmployee, Value = 0.0918m, Ceiling = null, EffectiveFrom = ruleSeedDate, DisplayOrder = 1, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 2, Code = "CNSS_EMPLOYER", Name = "CNSS Part Patronale", Category = PayrollRuleCategory.CnssEmployer, Value = 0.1657m, Ceiling = null, EffectiveFrom = ruleSeedDate, DisplayOrder = 2, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 3, Code = "IRPP_TRANCHE_0", Name = "IRPP Tranche 0 (0-5000)", Category = PayrollRuleCategory.Irpp, Value = 0.00m, MinThreshold = 0, MaxThreshold = 5000, EffectiveFrom = ruleSeedDate, DisplayOrder = 3, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 4, Code = "IRPP_TRANCHE_1", Name = "IRPP Tranche 1 (5000-20000)", Category = PayrollRuleCategory.Irpp, Value = 0.15m, MinThreshold = 5000, MaxThreshold = 20000, EffectiveFrom = ruleSeedDate, DisplayOrder = 4, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 5, Code = "IRPP_TRANCHE_2", Name = "IRPP Tranche 2 (20000-30000)", Category = PayrollRuleCategory.Irpp, Value = 0.25m, MinThreshold = 20000, MaxThreshold = 30000, EffectiveFrom = ruleSeedDate, DisplayOrder = 5, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 6, Code = "IRPP_TRANCHE_3", Name = "IRPP Tranche 3 (30000-50000)", Category = PayrollRuleCategory.Irpp, Value = 0.30m, MinThreshold = 30000, MaxThreshold = 50000, EffectiveFrom = ruleSeedDate, DisplayOrder = 6, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 7, Code = "IRPP_TRANCHE_4", Name = "IRPP Tranche 4 (50000+)", Category = PayrollRuleCategory.Irpp, Value = 0.35m, MinThreshold = 50000, MaxThreshold = null, EffectiveFrom = ruleSeedDate, DisplayOrder = 7, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 8, Code = "PROF_DEDUCTION", Name = "Déduction Professionnelle", Category = PayrollRuleCategory.ProfessionalDeduction, Value = 0.10m, Ceiling = 2000m, EffectiveFrom = ruleSeedDate, DisplayOrder = 8, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 9, Code = "FAMILY_HEAD", Name = "Déduction Chef de Famille", Category = PayrollRuleCategory.FamilyDeduction, Value = 300m, EffectiveFrom = ruleSeedDate, DisplayOrder = 9, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 10, Code = "FAMILY_CHILD_1", Name = "Déduction Enfant 1", Category = PayrollRuleCategory.FamilyDeduction, Value = 100m, EffectiveFrom = ruleSeedDate, DisplayOrder = 10, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 11, Code = "FAMILY_CHILD_2", Name = "Déduction Enfant 2", Category = PayrollRuleCategory.FamilyDeduction, Value = 100m, EffectiveFrom = ruleSeedDate, DisplayOrder = 11, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 12, Code = "FAMILY_CHILD_3", Name = "Déduction Enfant 3", Category = PayrollRuleCategory.FamilyDeduction, Value = 100m, EffectiveFrom = ruleSeedDate, DisplayOrder = 12, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 13, Code = "FAMILY_CHILD_4", Name = "Déduction Enfant 4+", Category = PayrollRuleCategory.FamilyDeduction, Value = 100m, EffectiveFrom = ruleSeedDate, DisplayOrder = 13, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate },
+                new PayrollRule { Id = 14, Code = "OVERTIME_WEEKDAY", Name = "Taux Heures Sup (Semaine)", Category = PayrollRuleCategory.OvertimeRate, Value = 1.25m, EffectiveFrom = ruleSeedDate, DisplayOrder = 14, CreatedAt = ruleSeedDate, UpdatedAt = ruleSeedDate }
+            );
 
             modelBuilder.Entity<EvaluationForm>()
                 .HasOne(f => f.Template)

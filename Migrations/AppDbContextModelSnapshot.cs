@@ -707,6 +707,124 @@ namespace ERP_Platform_API.Migrations
                     b.ToTable("AttendanceRecords");
                 });
 
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Contract", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("BaseSalary")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DocumentPath")
+                        .HasColumnType("text");
+
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("PreviousContractId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("SalaryStructureId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("TrialEndDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("TrialPeriodMonths")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("WorkSchedule")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.HasIndex("PreviousContractId");
+
+                    b.HasIndex("Reference")
+                        .IsUnique();
+
+                    b.HasIndex("SalaryStructureId");
+
+                    b.ToTable("Contracts");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.ContractAmendment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ContractId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("DocumentPath")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("EffectiveDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NewValue")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PreviousValue")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId");
+
+                    b.ToTable("ContractAmendments");
+                });
+
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Department", b =>
                 {
                     b.Property<int>("Id")
@@ -757,14 +875,23 @@ namespace ERP_Platform_API.Migrations
                     b.Property<int?>("AgencyId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("BankName")
+                        .HasColumnType("text");
+
                     b.Property<decimal?>("BaseSalary")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)");
+
+                    b.Property<string>("BloodType")
+                        .HasColumnType("text");
 
                     b.Property<string>("CIN")
                         .HasColumnType("text");
 
                     b.Property<string>("Category")
+                        .HasColumnType("text");
+
+                    b.Property<string>("City")
                         .HasColumnType("text");
 
                     b.Property<DateTime?>("ContractEndDate")
@@ -782,8 +909,29 @@ namespace ERP_Platform_API.Migrations
                     b.Property<int?>("DepartmentId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Diploma")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("Echelon")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("EmergencyContactName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EmergencyContactPhone")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EmergencyContactRelation")
+                        .HasColumnType("text");
+
+                    b.Property<int>("EmploymentStatus")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("Gender")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Grade")
+                        .HasColumnType("text");
 
                     b.Property<DateTime?>("HireDate")
                         .HasColumnType("timestamp with time zone");
@@ -794,19 +942,55 @@ namespace ERP_Platform_API.Migrations
                     b.Property<int?>("ManagerId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("MaritalStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Nationality")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PersonalEmail")
+                        .HasColumnType("text");
+
                     b.Property<string>("Phone")
                         .HasColumnType("text");
 
                     b.Property<string>("PhotoPath")
                         .HasColumnType("text");
 
+                    b.Property<string>("PlaceOfBirth")
+                        .HasColumnType("text");
+
                     b.Property<string>("PositionTitle")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PostalCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PreviousEmployer")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("QualificationLevel")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RIB")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RegistrationNumber")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SecondPhone")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Specialization")
                         .HasColumnType("text");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("YearsOfExperience")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
@@ -819,6 +1003,9 @@ namespace ERP_Platform_API.Migrations
                     b.HasIndex("DepartmentId");
 
                     b.HasIndex("ManagerId");
+
+                    b.HasIndex("RegistrationNumber")
+                        .IsUnique();
 
                     b.HasIndex("UserId")
                         .IsUnique();
@@ -1166,6 +1353,261 @@ namespace ERP_Platform_API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.PayrollRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Ceiling")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("EffectiveFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("EffectiveTo")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("MaxThreshold")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<decimal?>("MinThreshold")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PayrollRules");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Category = 1,
+                            Code = "CNSS_EMPLOYEE",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 1,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "CNSS Part Salariale",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 0.0918m
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Category = 2,
+                            Code = "CNSS_EMPLOYER",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 2,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "CNSS Part Patronale",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 0.1657m
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Category = 3,
+                            Code = "IRPP_TRANCHE_0",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 3,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MaxThreshold = 5000m,
+                            MinThreshold = 0m,
+                            Name = "IRPP Tranche 0 (0-5000)",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 0.00m
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Category = 3,
+                            Code = "IRPP_TRANCHE_1",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 4,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MaxThreshold = 20000m,
+                            MinThreshold = 5000m,
+                            Name = "IRPP Tranche 1 (5000-20000)",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 0.15m
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Category = 3,
+                            Code = "IRPP_TRANCHE_2",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 5,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MaxThreshold = 30000m,
+                            MinThreshold = 20000m,
+                            Name = "IRPP Tranche 2 (20000-30000)",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 0.25m
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Category = 3,
+                            Code = "IRPP_TRANCHE_3",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 6,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MaxThreshold = 50000m,
+                            MinThreshold = 30000m,
+                            Name = "IRPP Tranche 3 (30000-50000)",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 0.30m
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Category = 3,
+                            Code = "IRPP_TRANCHE_4",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 7,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MinThreshold = 50000m,
+                            Name = "IRPP Tranche 4 (50000+)",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 0.35m
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Category = 4,
+                            Ceiling = 2000m,
+                            Code = "PROF_DEDUCTION",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 8,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Déduction Professionnelle",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 0.10m
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Category = 5,
+                            Code = "FAMILY_HEAD",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 9,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Déduction Chef de Famille",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 300m
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Category = 5,
+                            Code = "FAMILY_CHILD_1",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 10,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Déduction Enfant 1",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 100m
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Category = 5,
+                            Code = "FAMILY_CHILD_2",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 11,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Déduction Enfant 2",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 100m
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Category = 5,
+                            Code = "FAMILY_CHILD_3",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 12,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Déduction Enfant 3",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 100m
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Category = 5,
+                            Code = "FAMILY_CHILD_4",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 13,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Déduction Enfant 4+",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 100m
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Category = 6,
+                            Code = "OVERTIME_WEEKDAY",
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DisplayOrder = 14,
+                            EffectiveFrom = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Name = "Taux Heures Sup (Semaine)",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Value = 1.25m
+                        });
+                });
+
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Payslip", b =>
                 {
                     b.Property<int>("Id")
@@ -1237,6 +1679,15 @@ namespace ERP_Platform_API.Migrations
                     b.Property<string>("PdfFilePath")
                         .HasColumnType("text");
 
+                    b.Property<string>("SalaryComponentsJson")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("SalaryStructureId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TotalAllowances")
+                        .HasColumnType("numeric");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1254,6 +1705,84 @@ namespace ERP_Platform_API.Migrations
                         .IsUnique();
 
                     b.ToTable("Payslips");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.SalaryComponent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsSubjectToCnss")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsTaxable")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SalaryStructureId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SalaryStructureId");
+
+                    b.ToTable("SalaryComponents");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.SalaryStructure", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SalaryStructures");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.PasswordReset", b =>
@@ -1442,6 +1971,13 @@ namespace ERP_Platform_API.Migrations
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Name = "CEO",
                             UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "hr",
+                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });
 
@@ -1516,21 +2052,6 @@ namespace ERP_Platform_API.Migrations
                     b.HasIndex("RoleId");
 
                     b.ToTable("Users");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 10,
-                            CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Email = "admin@erp.com",
-                            EmailVerifiedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            FirstName = "Admin",
-                            IsApproved = true,
-                            LastName = "SuperAdmin",
-                            Password = "$2a$11$KkVf2mXk2Mv.8E.IfK54b.xW3P26E/iCqU7lOItF8bI7Wn1Bq23Gq",
-                            RoleId = 1,
-                            UpdatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
-                        });
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.CNSS", b =>
@@ -1739,6 +2260,40 @@ namespace ERP_Platform_API.Migrations
                     b.Navigation("Employee");
                 });
 
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Contract", b =>
+                {
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Employee")
+                        .WithMany("Contracts")
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Contract", "PreviousContract")
+                        .WithMany()
+                        .HasForeignKey("PreviousContractId");
+
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.SalaryStructure", "SalaryStructure")
+                        .WithMany("Contracts")
+                        .HasForeignKey("SalaryStructureId");
+
+                    b.Navigation("Employee");
+
+                    b.Navigation("PreviousContract");
+
+                    b.Navigation("SalaryStructure");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.ContractAmendment", b =>
+                {
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.Contract", "Contract")
+                        .WithMany("Amendments")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Contract");
+                });
+
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Department", b =>
                 {
                     b.HasOne("ERP_Platform_API.Domain.Entities.HR.Employee", "Manager")
@@ -1902,6 +2457,17 @@ namespace ERP_Platform_API.Migrations
                     b.Navigation("JournalEntry");
                 });
 
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.SalaryComponent", b =>
+                {
+                    b.HasOne("ERP_Platform_API.Domain.Entities.HR.SalaryStructure", "SalaryStructure")
+                        .WithMany("Components")
+                        .HasForeignKey("SalaryStructureId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SalaryStructure");
+                });
+
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.PasswordReset", b =>
                 {
                     b.HasOne("ERP_Platform_API.Domain.Entities.User", "User")
@@ -1995,6 +2561,11 @@ namespace ERP_Platform_API.Migrations
                     b.Navigation("Employees");
                 });
 
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Contract", b =>
+                {
+                    b.Navigation("Amendments");
+                });
+
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.Department", b =>
                 {
                     b.Navigation("Employees");
@@ -2009,6 +2580,8 @@ namespace ERP_Platform_API.Migrations
                     b.Navigation("CNSS");
 
                     b.Navigation("Child");
+
+                    b.Navigation("Contracts");
 
                     b.Navigation("EvaluationForms");
 
@@ -2033,6 +2606,13 @@ namespace ERP_Platform_API.Migrations
                     b.Navigation("Balances");
 
                     b.Navigation("Requests");
+                });
+
+            modelBuilder.Entity("ERP_Platform_API.Domain.Entities.HR.SalaryStructure", b =>
+                {
+                    b.Navigation("Components");
+
+                    b.Navigation("Contracts");
                 });
 
             modelBuilder.Entity("ERP_Platform_API.Domain.Entities.Permission", b =>

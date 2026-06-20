@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP_Platform_API.API.Controllers.HR
 {
-    [Route("api/[controller]")]
+    [Route("api/hr/employees")]
     [ApiController]
     [Authorize]
     public class EmployeesController(IEmployeeService employeeService) : ControllerBase

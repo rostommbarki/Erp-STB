@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using ERP_Platform_API.Infrastructure.Helpers;
 
 namespace ERP_Platform_API.Infrastructure.Services.HR
 {
@@ -14,21 +15,24 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         AppDbContext db,
         ICnssCalculator cnss,
         IIrppCalculator irpp,
-        IFamilyDeductionCalculator family
+        IFamilyDeductionCalculator family,
+        IPayrollRuleService payrollRuleService
         ) : IPayrollService
     {
         private readonly AppDbContext _db = db;
         private readonly ICnssCalculator _cnss = cnss;
         private readonly IIrppCalculator _irpp = irpp;
         private readonly IFamilyDeductionCalculator _family = family;
-        private const decimal ProfessionalDeductionRate = 0.10m;
-        private const decimal ProfessionalDeductionCap = 2000m; // TND/year → /12 monthly
+        private readonly IPayrollRuleService _payrollRuleService = payrollRuleService;
 
         public async Task<PayslipResponseDTO> GeneratePayslipAsync(PayslipGenerateDTO dto)
         {
             var employee = await _db.Employees
                 .Include(e => e.Department)
                 .Include(e => e.Child)
+                .Include(e => e.Contracts)
+                    .ThenInclude(c => c.SalaryStructure)
+                        .ThenInclude(s => s!.Components)
                 .FirstOrDefaultAsync(e => e.Id == dto.EmployeeId)
                     ?? throw new KeyNotFoundException("Employee not found.");
 
@@ -44,41 +48,137 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             if (workingDays == 0)
                 throw new InvalidOperationException("No working days in month.");
 
+            // Approved Paid Leaves (Congés payés)
+            var targetMonthStart = new DateOnly(dto.Year, dto.Month, 1);
+            var targetMonthEnd = targetMonthStart.AddMonths(1).AddDays(-1);
+
+            var approvedLeaves = await _db.LeaveRequests
+                .Where(l => l.EmployeeId == dto.EmployeeId
+                        && l.Status == Application.Enums.HR.LeaveStatus.ApprovedByHR
+                        && l.StartDate <= targetMonthEnd
+                        && l.EndDate >= targetMonthStart)
+                .ToListAsync();
+
+            decimal paidLeaveDays = 0m;
+            foreach (var leave in approvedLeaves)
+            {
+                if (leave.StartDate >= targetMonthStart && leave.EndDate <= targetMonthEnd)
+                {
+                    paidLeaveDays += leave.TotalDays;
+                }
+                else
+                {
+                    // Approximation for cross-month leaves
+                    var totalLeaveSpan = leave.EndDate.DayNumber - leave.StartDate.DayNumber + 1;
+                    if (totalLeaveSpan > 0)
+                    {
+                        var overlapStart = leave.StartDate > targetMonthStart ? leave.StartDate : targetMonthStart;
+                        var overlapEnd = leave.EndDate < targetMonthEnd ? leave.EndDate : targetMonthEnd;
+                        var overlapSpan = overlapEnd.DayNumber - overlapStart.DayNumber + 1;
+                        
+                        paidLeaveDays += leave.TotalDays * ((decimal)overlapSpan / totalLeaveSpan);
+                    }
+                }
+            }
+
             var daysPresent = attendanceRecords.Count;
-            var daysAbsent = workingDays - daysPresent;
+            // Absences = Jours ouvrables - Pointages - Congés Payés Approuvés
+            var calculatedAbsent = workingDays - daysPresent - (int)Math.Round(paidLeaveDays, 0);
+            var daysAbsent = calculatedAbsent > 0 ? calculatedAbsent : 0;
 
             var overtimeMinutes = attendanceRecords.Sum(r => r.OvertimeMinutes);
             var overtimeHours = overtimeMinutes / 60m;
 
             // Salary Base Calculations
-            var baseSalary = employee.BaseSalary ?? 0m;
+            var activeContract = employee.Contracts.FirstOrDefault(c => c.Status == Application.Enums.HR.ContractStatus.Active);
+            var baseSalary = activeContract?.BaseSalary ?? employee.BaseSalary ?? 0m;
 
             var dailyRate = baseSalary / workingDays;
             var absenceDeduction = dailyRate * daysAbsent;
 
+            // Fetch dynamic payroll rules
+            var activeRules = await _payrollRuleService.GetActiveRulesSnapshotAsync();
+
+            var overtimeRate = activeRules.ContainsKey("OVERTIME_WEEKDAY") ? activeRules["OVERTIME_WEEKDAY"].Value : 1.25m;
+
             var hourlyRate = baseSalary / (workingDays * 8);
             var overtimePay = dto.ManualOvertimePay 
-                ?? (hourlyRate * (decimal)overtimeHours * 1.25m);
+                ?? (hourlyRate * (decimal)overtimeHours * overtimeRate);
 
-            var grossSalary = baseSalary - absenceDeduction + overtimePay;
+            decimal grossSalary = baseSalary - absenceDeduction + overtimePay;
+            decimal cnssBase = baseSalary;
+            decimal totalAllowances = 0m;
+            int? salaryStructureId = null;
+            string? componentsJson = null;
+
+            // Apply Salary Structure Components if available
+            if (activeContract?.SalaryStructure != null)
+            {
+                salaryStructureId = activeContract.SalaryStructureId;
+                var calculatedComponents = new List<object>();
+
+                var sortedComponents = activeContract.SalaryStructure.Components.OrderBy(c => c.DisplayOrder).ToList();
+                foreach (var comp in sortedComponents)
+                {
+                    decimal amount = 0m;
+                    switch (comp.Method)
+                    {
+                        case Application.Enums.HR.CalculationMethod.FixedAmount:
+                            amount = comp.Amount;
+                            break;
+                        case Application.Enums.HR.CalculationMethod.PercentOfBase:
+                            amount = baseSalary * (comp.Amount / 100m);
+                            break;
+                        case Application.Enums.HR.CalculationMethod.PercentOfGross:
+                            amount = grossSalary * (comp.Amount / 100m);
+                            break;
+                    }
+
+                    calculatedComponents.Add(new
+                    {
+                        comp.Name,
+                        Type = comp.Type.ToString(),
+                        CalculatedAmount = amount,
+                        comp.IsTaxable,
+                        comp.IsSubjectToCnss
+                    });
+
+                    if (comp.Type == Application.Enums.HR.SalaryComponentType.Earning)
+                    {
+                        totalAllowances += amount;
+                        grossSalary += amount;
+                        if (comp.IsSubjectToCnss) cnssBase += amount;
+                    }
+                    else // Deduction
+                    {
+                        grossSalary -= amount;
+                    }
+                }
+                componentsJson = System.Text.Json.JsonSerializer.Serialize(calculatedComponents);
+            }
 
             // CNSS
-            var (cnssEmployee, cnssEmployer) = _cnss.Calculate(grossSalary);
+            var (cnssEmployee, cnssEmployer) = _cnss.Calculate(cnssBase, activeRules);
 
             // Professional deduction
+            var profDeductionRate = activeRules.ContainsKey("PROF_DEDUCTION") ? activeRules["PROF_DEDUCTION"].Value : 0.10m;
+            var profDeductionCap = activeRules.ContainsKey("PROF_DEDUCTION") && activeRules["PROF_DEDUCTION"].Ceiling.HasValue 
+                ? activeRules["PROF_DEDUCTION"].Ceiling.Value 
+                : 2000m;
+
             var profDeduction = Math.Min(
-                grossSalary * ProfessionalDeductionRate,
-                ProfessionalDeductionCap / 12
+                grossSalary * profDeductionRate,
+                profDeductionCap / 12
             );
 
             // Taxable income
             var taxableMonthly = grossSalary - cnssEmployee - profDeduction;
 
             // Family deductions
-            var annualFamilyDeduction = _family.CalculateAnnualDeduction(employee);
+            var annualFamilyDeduction = _family.CalculateAnnualDeduction(employee, activeRules);
 
             // IRPP (via calculator)
-            var irpp = _irpp.CalculateMonthly(taxableMonthly, annualFamilyDeduction);
+            var irpp = _irpp.CalculateMonthly(taxableMonthly, annualFamilyDeduction, activeRules);
 
             // Net salary
             var otherDeductions = dto.ManualOtherDeductions ?? 0m;
@@ -98,7 +198,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                     absenceDeduction, overtimePay,
                     cnssEmployee, cnssEmployer,
                     irpp, otherDeductions, netSalary,
-                    daysPresent, daysAbsent, overtimeHours);
+                    daysPresent, daysAbsent, overtimeHours,
+                    totalAllowances, salaryStructureId, componentsJson);
             }
             else
             {
@@ -110,6 +211,9 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                     BaseSalary = baseSalary,
                     AbsenceDeduction = Math.Round(absenceDeduction, 3),
                     OvertimePay = Math.Round(overtimePay, 3),
+                    TotalAllowances = Math.Round(totalAllowances, 3),
+                    SalaryStructureId = salaryStructureId,
+                    SalaryComponentsJson = componentsJson,
                     GrossSalary = Math.Round(grossSalary, 3),
                     CnssEmployee = cnssEmployee,
                     CnssEmployer = cnssEmployer,
@@ -299,7 +403,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
                             // Deductions
                             AddTableRow(table, "RETENUES", "", isSection: true);
-                            AddTableRow(table, "CNSS (9,18%)", $"-{payslip.CnssEmployee:F3}", isNegative: true);
+                            AddTableRow(table, "CNSS", $"-{payslip.CnssEmployee:F3}", isNegative: true);
                             AddTableRow(table, "IRPP", $"-{payslip.IrppAmount:F3}", isNegative: true);
                             AddTableRow(table, "Autres retenues", $"-{payslip.OtherDeductions:F3}", isNegative: true);
 
@@ -366,14 +470,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
         private static int GetWorkingDaysInMonth(int year, int month)
         {
-            var daysInMonth = DateTime.DaysInMonth(year, month);
-            int count = 0;
-            for (int d = 1; d <= daysInMonth; d++)
-            {
-                var day = new DateTime(year, month, d).DayOfWeek;
-                if (day != DayOfWeek.Saturday && day != DayOfWeek.Sunday) count++;
-            }
-            return count;
+            return HolidayHelper.GetWorkingDaysInMonth(year, month);
         }
 
         private static string GetMonthName(int month) => new DateTime(2000, month, 1).ToString("MMMM",
@@ -382,12 +479,16 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         private static void UpdatePayslip(Payslip p, decimal gross, decimal baseSalary,
             decimal absDeduction, decimal overtimePay, decimal cnssEmp, decimal cnssEmpr,
             decimal irpp, decimal otherDed, decimal net, 
-            int workedDays, int absentDays, decimal overtimeHours)
+            int workedDays, int absentDays, decimal overtimeHours,
+            decimal totalAllowances, int? structureId, string? componentsJson)
         {
             p.GrossSalary = Math.Round(gross, 3);
             p.BaseSalary = baseSalary;
             p.AbsenceDeduction = Math.Round(absDeduction, 3);
             p.OvertimePay = Math.Round(overtimePay, 3);
+            p.TotalAllowances = Math.Round(totalAllowances, 3);
+            p.SalaryStructureId = structureId;
+            p.SalaryComponentsJson = componentsJson;
             p.CnssEmployee = cnssEmp;
             p.CnssEmployer = cnssEmpr;
             p.IrppAmount = Math.Round(irpp, 3);
@@ -423,24 +524,31 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             Id = p.Id,
             EmployeeId = p.EmployeeId,
-            EmployeePhotoUrl = p.Employee.PhotoPath ?? null,
             EmployeeName = $"{p.Employee.User.FirstName} {p.Employee.User.LastName}",
-            PositionTitle = p.Employee?.PositionTitle ?? string.Empty,
-            DepartmentName = p.Employee?.Department?.Name ?? string.Empty,
+            EmployeePhotoUrl = p.Employee.PhotoPath,
+            DepartmentName = p.Employee.Department?.Name ?? string.Empty,
+            PositionTitle = p.Employee.PositionTitle ?? string.Empty,
             Month = p.Month,
             Year = p.Year,
+
             BaseSalary = p.BaseSalary,
             OvertimePay = p.OvertimePay,
+            TotalAllowances = p.TotalAllowances,
+            SalaryComponentsJson = p.SalaryComponentsJson,
             GrossSalary = p.GrossSalary,
+
             AbsenceDeduction = p.AbsenceDeduction,
             CnssEmployee = p.CnssEmployee,
             CnssEmployer = p.CnssEmployer,
             IrppAmount = p.IrppAmount,
             OtherDeductions = p.OtherDeductions,
+
             NetSalary = p.NetSalary,
+
             WorkedDays = p.WorkedDays,
             AbsentDays = p.AbsentDays,
             OvertimeHours = p.OvertimeHours,
+
             IsGenerated = p.IsGenerated,
             PdfUrl = p.PdfFilePath,
             CreatedAt = p.CreatedAt

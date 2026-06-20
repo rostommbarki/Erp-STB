@@ -23,6 +23,8 @@ namespace ERP_Platform_API.Application.DTOs.HR.Payroll
         // Earnings
         public decimal BaseSalary { get; set; }
         public decimal OvertimePay { get; set; }
+        public decimal TotalAllowances { get; set; }
+        public string? SalaryComponentsJson { get; set; }
         public decimal GrossSalary { get; set; }
 
         // Deductions

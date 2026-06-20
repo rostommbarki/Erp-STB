@@ -5,6 +5,7 @@ using ERP_Platform_API.Domain.Entities.HR;
 using ERP_Platform_API.Infrastructure.Data;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using ERP_Platform_API.Infrastructure.Helpers;
 
 namespace ERP_Platform_API.Infrastructure.Services.HR
 {
@@ -12,25 +13,6 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
     {
         private readonly AppDbContext _db = db;
 
-        // ─── Tunisian public holidays (hardcoded, update annually) ───────────────
-        private static readonly HashSet<DateOnly> TunisianPublicHolidays =
-        [
-            new DateOnly(2025, 1, 1), // Jour de l'An
-            new DateOnly(2025, 3, 20), // Fête de l'Indépendance
-            new DateOnly(2025, 4, 9), // Journée des Martyrs
-            new DateOnly(2025, 5, 1), // Fête du Travail
-            new DateOnly(2025, 6, 1), // Aïd El Fitr (approx)
-            new DateOnly(2025, 6, 2), // Aïd El Fitr
-            new DateOnly(2025, 6, 9), // Fête de la République
-            new DateOnly(2025, 7, 7), // Aïd El Idha (approx)
-            new DateOnly(2025, 7, 8), // Aïd El Idha
-            new DateOnly(2025, 7, 25), // Fête de la République
-            new DateOnly(2025, 8, 13), // Fête de la Femme
-            new DateOnly(2025, 10, 15), // Aïd El Hijja (approx)
-            new DateOnly(2025, 10, 23), // Journée de l'Évacuation
-            new DateOnly(2025, 11, 7), // Journée Nationale
-            new DateOnly(2025, 12, 17), // Révolution
-        ];
 
         // ─── Leave Types ─────────────────────────────────────────────────────────
         public async Task<IEnumerable<LeaveTypeResponseDTO>> GetLeaveTypesAsync()
@@ -297,7 +279,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             if (!string.IsNullOrWhiteSpace(dto.Reason))
                 request.Reason = dto.Reason;
 
-            bool datesOrTypeChanged = false;
+
 
             if (dto.StartDate.HasValue || dto.EndDate.HasValue || dto.LeaveTypeId.HasValue)
             {
@@ -341,7 +323,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 // Reserve the new pending days on the new balance
                 balance.PendingDays += newTotalDays;
 
-                datesOrTypeChanged = true;
+
             }
 
             // Handle justification file
@@ -622,18 +604,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
         private static decimal CalculateWorkingDays(DateOnly start, DateOnly end)
         {
-            if (end < start) return 0;
-            decimal count = 0;
-            var current = start;
-            while (current <= end)
-            {
-                if (current.DayOfWeek != DayOfWeek.Saturday &&
-                    current.DayOfWeek != DayOfWeek.Sunday &&
-                    !TunisianPublicHolidays.Contains(current))
-                    count++;
-                current = current.AddDays(1);
-            }
-            return count;
+            return HolidayHelper.CalculateWorkingDays(start, end);
         }
 
         private async Task<LeaveBalance> GetOrCreateBalanceAsync(int employeeId, int leaveTypeId, int year)

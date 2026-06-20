@@ -1,4 +1,4 @@
-﻿using ERP_Platform_API.Application.DTOs.Auth;
+using ERP_Platform_API.Application.DTOs.Auth;
 using ERP_Platform_API.Application.Interfaces;
 using ERP_Platform_API.Infrastructure.Data;
 using ERP_Platform_API.Infrastructure.Helpers;
@@ -93,7 +93,7 @@ namespace ERP_Platform_API.Infrastructure.Services
                 .FirstAsync(u => u.Id == user.Id);
 
             // Success Response
-            return AuthHelpers.BuildAuthResponse(createdUser, "Account created successfully ! A verification email is sent to your inbox.");
+            return AuthHelpers.BuildAuthResponse(createdUser, message: "Account created successfully ! A verification email is sent to your inbox.");
         }
 
         // LOGIN
@@ -127,7 +127,7 @@ namespace ERP_Platform_API.Infrastructure.Services
 
             _authHelpers.SetAuthCookies(accessToken, refreshToken);
 
-            return AuthHelpers.BuildAuthResponse(user);
+            return AuthHelpers.BuildAuthResponse(user, accessToken, refreshToken);
         }
 
         // REFRESH TOKEN
@@ -167,7 +167,7 @@ namespace ERP_Platform_API.Infrastructure.Services
 
             _authHelpers.SetAuthCookies(newAccessToken, newRefreshToken);
 
-            return AuthHelpers.BuildAuthResponse(storedToken.User);
+            return AuthHelpers.BuildAuthResponse(storedToken.User, newAccessToken, newRefreshToken);
         }
 
         // LOGOUT

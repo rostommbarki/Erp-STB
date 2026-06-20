@@ -109,12 +109,34 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 var employee = new Employee
                 {
                     UserId = user.Id,
+
+                    // Personal
                     CIN = dto.CIN.Trim(),
                     DateOfBirth = dto.DateOfBirth,
+                    PlaceOfBirth = dto.PlaceOfBirth?.Trim(),
                     Gender = dto.Gender,
+                    Nationality = dto.Nationality?.Trim(),
+                    MaritalStatus = dto.MaritalStatus,
                     Phone = dto.Phone?.Trim(),
+                    SecondPhone = dto.SecondPhone?.Trim(),
+                    PersonalEmail = dto.PersonalEmail?.Trim().ToLower(),
                     Address = dto.Address?.Trim(),
+                    City = dto.City?.Trim(),
+                    PostalCode = dto.PostalCode?.Trim(),
                     IsHeadOfFamily = dto.IsHeadOfFamily,
+                    BloodType = dto.BloodType?.Trim(),
+
+                    // Emergency Contact
+                    EmergencyContactName = dto.EmergencyContactName?.Trim(),
+                    EmergencyContactPhone = dto.EmergencyContactPhone?.Trim(),
+                    EmergencyContactRelation = dto.EmergencyContactRelation?.Trim(),
+
+                    // Banking
+                    BankName = dto.BankName?.Trim(),
+                    RIB = dto.RIB?.Trim(),
+
+                    // Professional
+                    RegistrationNumber = dto.RegistrationNumber?.Trim(),
                     HireDate = DateTime.SpecifyKind(
                         dto.HireDate.ToDateTime(TimeOnly.MinValue),
                         DateTimeKind.Utc),
@@ -127,9 +149,22 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                     BaseSalary = dto.BaseSalary,
                     Category = dto.Category?.Trim(),
                     PositionTitle = dto.PositionTitle.Trim(),
+                    Grade = dto.Grade?.Trim(),
+                    Echelon = dto.Echelon,
+                    EmploymentStatus = EmploymentStatus.Active,
+
+                    // Qualifications
+                    QualificationLevel = dto.QualificationLevel,
+                    Diploma = dto.Diploma?.Trim(),
+                    Specialization = dto.Specialization?.Trim(),
+                    YearsOfExperience = dto.YearsOfExperience,
+                    PreviousEmployer = dto.PreviousEmployer?.Trim(),
+
+                    // Assignment
                     DepartmentId = dto.DepartmentId,
                     AgencyId = dto.AgencyId,
                     ManagerId = dto.ManagerId,
+
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
@@ -302,27 +337,53 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                 if (dto.Email != null) employee.User.Email = dto.Email.ToLower().Trim();
                 if (dto.RoleId.HasValue) employee.User.RoleId = dto.RoleId.Value;
 
-                // Personal — newly added fields
-                if (dto.Cin != null) employee.CIN = dto.Cin.Trim(); 
+                // ── Personal ─────────────────────────────────────────────
+                if (dto.Cin != null) employee.CIN = dto.Cin.Trim();
                 if (dto.DateOfBirth.HasValue) employee.DateOfBirth = dto.DateOfBirth.Value;
+                if (dto.PlaceOfBirth != null) employee.PlaceOfBirth = dto.PlaceOfBirth.Trim();
                 if (dto.Gender.HasValue) employee.Gender = dto.Gender.Value;
-                if (dto.HireDate.HasValue) employee.HireDate = DateTime.SpecifyKind( 
-                            dto.HireDate.Value, DateTimeKind.Utc);
+                if (dto.Nationality != null) employee.Nationality = dto.Nationality.Trim();
+                if (dto.MaritalStatus.HasValue) employee.MaritalStatus = dto.MaritalStatus.Value;
                 if (dto.Phone != null) employee.Phone = dto.Phone.Trim();
+                if (dto.SecondPhone != null) employee.SecondPhone = dto.SecondPhone.Trim();
+                if (dto.PersonalEmail != null) employee.PersonalEmail = dto.PersonalEmail.Trim().ToLower();
                 if (dto.Address != null) employee.Address = dto.Address.Trim();
+                if (dto.City != null) employee.City = dto.City.Trim();
+                if (dto.PostalCode != null) employee.PostalCode = dto.PostalCode.Trim();
                 if (dto.IsHeadOfFamily.HasValue) employee.IsHeadOfFamily = dto.IsHeadOfFamily.Value;
+                if (dto.BloodType != null) employee.BloodType = dto.BloodType.Trim();
 
-                // Employment
-                if (dto.ContractType.HasValue) employee.ContractType  = dto.ContractType.Value;
+                // ── Emergency Contact ────────────────────────────────────
+                if (dto.EmergencyContactName != null) employee.EmergencyContactName = dto.EmergencyContactName.Trim();
+                if (dto.EmergencyContactPhone != null) employee.EmergencyContactPhone = dto.EmergencyContactPhone.Trim();
+                if (dto.EmergencyContactRelation != null) employee.EmergencyContactRelation = dto.EmergencyContactRelation.Trim();
+
+                // ── Banking ──────────────────────────────────────────────
+                if (dto.BankName != null) employee.BankName = dto.BankName.Trim();
+                if (dto.RIB != null) employee.RIB = dto.RIB.Trim();
+
+                // ── Professional ─────────────────────────────────────────
+                if (dto.RegistrationNumber != null) employee.RegistrationNumber = dto.RegistrationNumber.Trim();
+                if (dto.HireDate.HasValue) employee.HireDate = DateTime.SpecifyKind(
+                            dto.HireDate.Value, DateTimeKind.Utc);
+                if (dto.ContractType.HasValue) employee.ContractType = dto.ContractType.Value;
                 if (dto.ContractEndDate.HasValue) employee.ContractEndDate = DateTime.SpecifyKind(
                     dto.ContractEndDate.Value.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
                 if (dto.BaseSalary.HasValue) employee.BaseSalary = dto.BaseSalary.Value;
                 if (!string.IsNullOrWhiteSpace(dto.Category)) employee.Category = dto.Category.Trim();
                 if (!string.IsNullOrWhiteSpace(dto.PositionTitle)) employee.PositionTitle = dto.PositionTitle.Trim();
+                if (dto.Grade != null) employee.Grade = dto.Grade.Trim();
+                if (dto.Echelon.HasValue) employee.Echelon = dto.Echelon.Value;
+                if (dto.EmploymentStatus.HasValue) employee.EmploymentStatus = dto.EmploymentStatus.Value;
 
-                // ── Nullable FK fields — ALWAYS assign, null = unassign ───────────
-                // These come from a full form submission.
-                // Using HasValue here was the bug — it prevented clearing.
+                // ── Qualifications ───────────────────────────────────────
+                if (dto.QualificationLevel.HasValue) employee.QualificationLevel = dto.QualificationLevel.Value;
+                if (dto.Diploma != null) employee.Diploma = dto.Diploma.Trim();
+                if (dto.Specialization != null) employee.Specialization = dto.Specialization.Trim();
+                if (dto.YearsOfExperience.HasValue) employee.YearsOfExperience = dto.YearsOfExperience.Value;
+                if (dto.PreviousEmployer != null) employee.PreviousEmployer = dto.PreviousEmployer.Trim();
+
+                // ── FK fields — ALWAYS assign, null = unassign ──────────
                 employee.DepartmentId = dto.DepartmentId;
                 employee.AgencyId = dto.AgencyId;
                 employee.ManagerId = dto.ManagerId;
@@ -367,8 +428,7 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                     .ThenInclude(m => m!.User)
                 .AsQueryable();
 
-            // Search
-            // Searches across name, CIN, position title, and category
+            // Search — name, CIN, position, category, matricule
             if (!string.IsNullOrWhiteSpace(query.Search))
             {
                 var term = query.Search.Trim().ToLower();
@@ -378,7 +438,8 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
                     (e.User.FirstName + " " + e.User.LastName).ToLower().Contains(term) ||
                     (e.CIN != null && e.CIN.ToLower().Contains(term))           ||
                     (e.PositionTitle != null && e.PositionTitle.ToLower().Contains(term)) ||
-                    (e.Category != null && e.Category.ToLower().Contains(term))
+                    (e.Category != null && e.Category.ToLower().Contains(term)) ||
+                    (e.RegistrationNumber != null && e.RegistrationNumber.ToLower().Contains(term))
                 );
             }
 
@@ -397,6 +458,9 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
 
             if (query.ContractType.HasValue)
                 queryable = queryable.Where(e => e.ContractType == query.ContractType.Value);
+
+            if (query.EmploymentStatus.HasValue)
+                queryable = queryable.Where(e => e.EmploymentStatus == query.EmploymentStatus.Value);
 
             // Sorting
             queryable = query.OrderBy?.ToLower() switch
@@ -613,16 +677,41 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
         {
             Id = e.Id,
             UserId = e.UserId,
+
+            // Account
             FullName = $"{e.User.FirstName} {e.User.LastName}",
             FirstName = e.User.FirstName,
             LastName = e.User.LastName,
             Email = e.User.Email,
+
+            // Personal
             CIN = e.CIN ?? string.Empty,
             DateOfBirth = e.DateOfBirth ?? default,
+            PlaceOfBirth = e.PlaceOfBirth,
             Gender = e.Gender.ToString() ?? string.Empty,
+            Nationality = e.Nationality,
+            MaritalStatus = e.MaritalStatus?.ToString(),
             Phone = e.Phone,
+            SecondPhone = e.SecondPhone,
+            PersonalEmail = e.PersonalEmail,
             Address = e.Address,
+            City = e.City,
+            PostalCode = e.PostalCode,
             PhotoUrl = e.PhotoPath,
+            IsHeadOfFamily = e.IsHeadOfFamily,
+            BloodType = e.BloodType,
+
+            // Emergency Contact
+            EmergencyContactName = e.EmergencyContactName,
+            EmergencyContactPhone = e.EmergencyContactPhone,
+            EmergencyContactRelation = e.EmergencyContactRelation,
+
+            // Banking
+            BankName = e.BankName,
+            RIB = e.RIB,
+
+            // Professional
+            RegistrationNumber = e.RegistrationNumber,
             HireDate = e.HireDate.HasValue
                 ? DateOnly.FromDateTime(e.HireDate.Value)
                 : default,
@@ -633,17 +722,29 @@ namespace ERP_Platform_API.Infrastructure.Services.HR
             BaseSalary = e.BaseSalary ?? 0m,
             Category = e.Category,
             PositionTitle = e.PositionTitle ?? string.Empty,
+            Grade = e.Grade,
+            Echelon = e.Echelon,
+            EmploymentStatus = e.EmploymentStatus.ToString(),
+
+            // Qualifications
+            QualificationLevel = e.QualificationLevel?.ToString(),
+            Diploma = e.Diploma,
+            Specialization = e.Specialization,
+            YearsOfExperience = e.YearsOfExperience,
+            PreviousEmployer = e.PreviousEmployer,
+
+            // Assignment
             DepartmentId = e.DepartmentId ?? 0,
             DepartmentName = e.Department?.Name ?? string.Empty,
             AgencyId = e.AgencyId,
             AgencyName = e.Agency?.Name,
             ManagerId = e.ManagerId,
-            // Manager name comes from Manager.User — two hops
             ManagerName = e.Manager != null
                 ? $"{e.Manager.User.FirstName} {e.Manager.User.LastName}"
                 : null,
+
+            // Meta
             IsApproved = e.User.IsApproved,
-            IsHeadOfFamily = e.IsHeadOfFamily,
             CreatedAt = e.CreatedAt
         };
 

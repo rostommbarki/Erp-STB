@@ -13,6 +13,10 @@ namespace ERP_Platform_API.Domain.Entities.HR
         // Earning components
         public decimal BaseSalary { get; set; }
         public decimal OvertimePay { get; set; }
+        public decimal TotalAllowances { get; set; }  // Total des primes et indemnités de la grille
+
+        public int? SalaryStructureId { get; set; }   // Structure utilisée pour ce calcul
+        public string? SalaryComponentsJson { get; set; } // Snapshot détaillé des composants calculés
 
         // Deduction components
         public decimal AbsenceDeduction { get; set; }
